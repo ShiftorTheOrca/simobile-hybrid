@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { AnimationController } from '@ionic/angular';
 import { Products } from '../products';
 import { Keranjang } from '../keranjang';
@@ -11,27 +11,45 @@ import { Keranjang } from '../keranjang';
 })
 export class ProductsPage implements OnInit {
 
-
-  keywordSearch: string = "";
-  amounts: { [id_product: string]: number } = {};
-
-  // Selalu mengambil array terbaru langsung dari service
-  get productList(): any[] {
-    if (!this.keywordSearch || this.keywordSearch.trim() === '') {
-      return this.objProduct.products;
-    }
-    return this.objProduct.products.filter(product_filtered =>
-      product_filtered.name.toLowerCase().includes(this.keywordSearch.toLowerCase())
-    );
-  }
-
   constructor(
     private objProduct: Products,
     public keranjangService: Keranjang,
-    private animationCtrl: AnimationController
+    private animationCtrl: AnimationController,
+    private cdr: ChangeDetectorRef
   ) { }
 
-  ngOnInit() { }
+  keywordSearch: string = "";
+  amounts: { [id_product: string]: number } = {}; // what the fak is this
+  productList: any[] = [];
+
+  // Populate array dari service
+  ngOnInit() {
+    this.getAllProducts();
+  }
+
+  // Mengisi array dengan semua data
+  getAllProducts() {
+    this.objProduct.getProductList().subscribe(
+      (data) => {
+        this.productList = data;
+        this.cdr.detectChanges();
+      }
+    );
+  }
+
+  // Pencarian
+  searchProduct() {
+    if (!this.keywordSearch || this.keywordSearch.trim() === '') {
+      this.getAllProducts();
+    } else {
+      this.objProduct.searchProduct(this.keywordSearch).subscribe(
+        (data) => {
+          this.productList = data;
+          this.cdr.detectChanges();
+        }
+      );
+    }
+  }
 
   // Dipanggil otomatis setelah halaman produk tampil di layar
   ionViewDidEnter() {

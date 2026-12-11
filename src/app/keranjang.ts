@@ -6,6 +6,8 @@ import { Products } from './products';
 })
 export class Keranjang {
     constructor(public productService: Products) { }
+
+    // ganti jadi IndexedDB, integrasikno sendiri sama transaksi & produk
     cart = [
         {
             id_product: "1",
@@ -71,6 +73,7 @@ export class Keranjang {
 
     get products() {
         return this.productService.products;
+        // return this.productService.getProductList(); // versi kalo pake API, ga jalan
     }
 
     getJumlahDiCart(p_id: string): number {
@@ -82,7 +85,9 @@ export class Keranjang {
         return 0;
     }
 
+    // AddCart(p_id: number, p_name: string, p_price: number, qty: number) { // versi kalo pake API
     AddCart(p_id: string, p_name: string, p_price: number, qty: number) {
+        // const prod = this.productService.getProductByID(p_id); // versi kalo pake API, ga jalan
         const prod = this.productService.products.find(p => p.id_product == p_id);
         const maxStok = prod ? prod.stock : 999;
         for (let i = 0; i < this.cart.length; i++) {

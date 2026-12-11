@@ -26,7 +26,7 @@
   <!-- Search bar -->
   <ion-list lines="full">
     <ion-item>
-      <ion-input labelPlacement="floating" label="Cari produk:" [(ngModel)]="keywordSearch"></ion-input>
+      <ion-input labelPlacement="floating" label="Cari produk:" [(ngModel)]="keywordSearch" (keyup)="searchProduct()"></ion-input>
     </ion-item>
   </ion-list>
 

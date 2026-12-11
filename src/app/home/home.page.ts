@@ -15,15 +15,18 @@ export class HomePage implements OnInit {
   }
 
   get totalProduk(): number {
-    return this.productService.products.length;
+    // return this.productService.products.length;
+    return 0;
   }
 
   get totalTransaksiToday(): number {
-    return this.transaksiService.totalTransaksiToday();
+    // return this.transaksiService.totalTransaksiToday();
+    return 0;
   }
 
   get namaProdukTerlaris(): string {
-    const terlaris = this.transaksiService.produkTerlaris();
-    return terlaris ? terlaris.name : '-';
+    // const terlaris = this.transaksiService.produkTerlaris();
+    // return terlaris ? terlaris.name : '-';
+    return 'blm implement'
   }
 }
