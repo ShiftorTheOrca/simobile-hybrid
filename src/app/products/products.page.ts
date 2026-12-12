@@ -23,9 +23,14 @@ export class ProductsPage implements OnInit {
   amounts: { [id_product: number]: number } = {}; // what the fak is this
   productList: any[] = [];
 
+  cartAmounts: { [id: number]: number } = {}; // caching mirip pny Nelson
+  sisaStok: { [id: number]: number } = {};
+  totalItemCart: number = 0;
+
   // Populate array dari service
   ngOnInit() {
     this.getAllProducts();
+    this.updateTotalItemCart();
   }
 
   // Mengisi array dengan semua data
@@ -107,6 +112,28 @@ export class ProductsPage implements OnInit {
     // return 0;
   }
 
+  // async getJumlahDataCart() {
+  //   this.cart.forEach(element => {
+  //     this.cartAmounts[element.id_product] = element.amount;
+  //   });
+  // }
+
+  // Ambil data YANG SUDAH ADA di cart
+  async loadCartAmounts() {
+    for (const p of this.productList) {
+      this.cartAmounts[p.id_product] =
+        await this.keranjangService.getJumlahDiCart(p.id_product);
+    }
+  }
+
+  async loadSisaStok() {
+    for (const p of this.productList) {
+      this.sisaStok[p.id_product] =
+        await this.getSisaStok(p);
+    }
+  }
+
+  // Sisa stok = stok barang - barang di keranjang
   async getSisaStok(p: any): Promise<number> {
     const diCart = await this.getJumlahDiCart(p.id_product);
     const sisa = p.stock - diCart;
@@ -114,7 +141,7 @@ export class ProductsPage implements OnInit {
   }
 
   isMaxCart(p: any): boolean {
-    return p.stock <= 0 || this.getJumlahDiCart(p.id_product) >= p.stock;
+    return p.stock <= 0 || this.cartAmounts[p.id_product] >= p.stock;
   }
 
   addToCart(p: any) {
@@ -125,7 +152,17 @@ export class ProductsPage implements OnInit {
     }
   }
 
-  async totalItemCart(): Promise<number> {
-    return this.keranjangService.hitungJumlahItem();
+  // async totalItemCart(): Promise<number> {
+  //   return this.keranjangService.hitungJumlahItem();
+  // }
+
+  async updateTotalItemCart() {
+    const items = await this.keranjangService.getAllItems();
+
+    this.totalItemCart = 0;
+    items.forEach((data) => {
+      this.totalItemCart += data.amount;
+    });
   }
+
 }

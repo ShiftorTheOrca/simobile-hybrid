@@ -1,7 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AnimationController } from '@ionic/angular';
-import { Keranjang } from '../keranjang';
+import { Keranjang, CartItem } from '../keranjang';
 import { Transaksi } from '../transaksi';
 import { Products } from '../products';
 
@@ -12,19 +12,27 @@ import { Products } from '../products';
   standalone: false,
 })
 export class CartPage implements OnInit {
+  cart: CartItem[] = [];
   idBaru: number = 0;
   isAlertOpen: boolean = false;
   alertButtons = ['OK'];
+
+  cartLenght = 0;
+
+  // GPT fix UI async integration
+  total: number = 0;
 
   constructor(
     public keranjangService: Keranjang,
     private transaksiService: Transaksi,
     private productService: Products,
     private router: Router,
-    private animationCtrl: AnimationController
+    private animationCtrl: AnimationController,
+    private cdr: ChangeDetectorRef
   ) { }
 
-  ngOnInit() {
+  async ngOnInit() {
+    await this.loadCart();
   }
 
   ionViewWillEnter() {
@@ -54,16 +62,18 @@ export class CartPage implements OnInit {
     return false;
   }
 
-  get cart() {
-    return this.keranjangService.myCart.toArray();
-  }
-
-  async hitungSubtotal(item: any): Promise<number> {
-    return this.keranjangService.hitungSubtotal(item);
+  async loadCart() {
+    this.cart = await this.keranjangService.getAllItems();
+    this.cartLenght = this.cart.length;
+    this.cdr.markForCheck();
   }
 
   async hitungTotal(): Promise<number> {
     return this.keranjangService.hitungTotalCart();
+  }
+
+  async updateTotal() {
+    this.total = await this.hitungTotal();
   }
 
   tambah(id_product: number) {
@@ -79,8 +89,8 @@ export class CartPage implements OnInit {
   }
 
   async konfirmasi() {
-    const isiCart = await this.keranjangService.getAllItems();
-    if (isiCart.length > 0) {
+    this.loadCart()
+    if (this.cart.length > 0) {
       const result = await this.transaksiService.bayar();
       if (result != null) {
         this.idBaru = result;

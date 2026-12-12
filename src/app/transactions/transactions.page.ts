@@ -11,6 +11,7 @@ import { Keranjang } from '../keranjang';
 })
 export class TransactionsPage implements OnInit {
   daftarTransaksi: any[] = [];
+  totalItemCart: number = 0;
 
   constructor(
     public transaksiService: Transaksi,
@@ -50,7 +51,16 @@ export class TransactionsPage implements OnInit {
     // return this.transaksi.slice().sort((a, b) => new Date(b.tanggal).getTime() - new Date(a.tanggal).getTime());
   }
 
-  async totalItemCart(): Promise<number> {
-    return this.keranjangService.hitungJumlahItem();
+  async updateTotalItemCart() {
+    const items = await this.keranjangService.getAllItems();
+
+    this.totalItemCart = 0;
+    items.forEach((data)=>{
+      this.totalItemCart += data.amount;
+    });
   }
+
+  // async totalItemCart(): Promise<number> {
+  //   return this.keranjangService.hitungJumlahItem();
+  // }
 }
