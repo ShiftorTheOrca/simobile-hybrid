@@ -23,7 +23,7 @@
     </ion-toolbar>
   </ion-header>
 
-  <ion-list *ngIf="daftarTransaksi.length == 0">
+  <ion-list *ngIf="jumlahTransaksi == 0">
     <ion-item>
       <ion-label class="ion-text-center">
         <h2>Belum Ada Transaksi</h2>
@@ -32,7 +32,7 @@
     </ion-item>
   </ion-list>
 
-  <ion-list id="transactionList" *ngIf="daftarTransaksi.length > 0">
+  <ion-list id="transactionList" *ngIf="jumlahTransaksi > 0">
     <ion-card *ngFor="let t of daftarTransaksi" button="true" [routerLink]="['/transactions/detail', t.id_transaksi]">
       <ion-card-header>
         <ion-card-title>Transaksi #{{ t.id_transaksi }}</ion-card-title>
@@ -40,7 +40,7 @@
       </ion-card-header>
 
       <ion-card-content>
-        Jumlah Produk: {{ t.items.length }}<br>
+        Jumlah Produk: {{ t.length }}<br>
         Total: Rp {{ t.total | number }}<br>
         <ion-button [routerLink]="['/transactions/detail', t.id_transaksi]" class="ion-margin-top">
           Detail Transaksi

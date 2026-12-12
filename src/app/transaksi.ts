@@ -6,6 +6,9 @@ import { Products } from './products';
 import { Observable } from 'rxjs';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 
+// Claude
+import { map } from 'rxjs/operators';
+
 export interface Transaction {
     id_transaction: number;
     timestamp: string;
@@ -28,7 +31,7 @@ export class Transaksi {
 
     // API call 
     getTransactionList(): Observable<any> {
-        return this.http.get("https://ubaya.fun/hybrid/160423030/simobile/getTransactions.php");
+        return this.http.get("https://ubaya.fun/hybrid/160423030/simobile/getTransactionList.php");
     }
 
     getTransactionByID(id: number): Observable<any> {
@@ -102,7 +105,8 @@ export class Transaksi {
         body.set('timestamp', timestamp);
 
         const urlEncodedData = body.toString();
-        return this.http.post("https://ubaya.fun/hybrid/160423030/simobile/getTransactionCountDate.php", urlEncodedData, { headers });
+        const result = this.http.post<any>("https://ubaya.fun/hybrid/160423030/simobile/getTransactionCountDate.php", urlEncodedData, { headers });
+        return result.pipe(map(res => Number(res?.total ?? 0)));
     }
 
     produkTerlaris() { // kalo pakai DB tinggal group by, ini mbuat list produk baru lagi, cek item dalam tiap transaksi, terus update list produk(push / update qty)
@@ -110,8 +114,9 @@ export class Transaksi {
         const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
         const body = new URLSearchParams();
         const urlEncodedData = body.toString();
-        return this.http.post("https://ubaya.fun/hybrid/160423030/simobile/getMostBoughtProduct.php", urlEncodedData, { headers });
-
+        const result = this.http.post<any>("https://ubaya.fun/hybrid/160423030/simobile/getMostBoughtProduct.php", urlEncodedData, { headers });
+        
+        return result.pipe(map(res => (res && res.name) ? res : null))
         // return terlaris; //dalam bentuk {id,nama,jumlah}
     }
 }

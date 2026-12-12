@@ -1,7 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AnimationController } from '@ionic/angular';
-import { Products } from '../../products';
+import { Products, Product } from '../../products';
 
 @Component({
   selector: 'app-details',
@@ -11,9 +11,8 @@ import { Products } from '../../products';
 })
 export class DetailsPage implements OnInit {
 
-  product_list: any[] = []
   id: number = 0
-  display_product = this.product_list[0];
+  display_product: any;
   constructor(
     private route: ActivatedRoute,
     private obj_product: Products,
@@ -24,9 +23,11 @@ export class DetailsPage implements OnInit {
   ngOnInit() {
     this.route.params.subscribe(params => {
       this.id = params['id_product'];
+      console.log(this.id);
 
       this.obj_product.getProductByID(this.id).subscribe((data) => {
-        this.display_product = data;
+        console.log(data);
+        this.display_product = data.product;
         this.cdr.markForCheck();
       });
     });

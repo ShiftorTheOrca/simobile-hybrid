@@ -12,8 +12,8 @@ if ($conn->connect_error) {
 }
 
 extract($_POST);
-$sql = "SELECT COUNT(*) 
-    FROM sim_transactions WHERE DATE(tanggal)=?";
+$sql = "SELECT COUNT(*) AS total
+    FROM sim_transaksi WHERE DATE(tanggal)=?";
 
 $stmt = $conn->prepare($sql);
 $stmt->bind_param('s', $timestamp);
@@ -21,9 +21,9 @@ $stmt->bind_param('s', $timestamp);
 $stmt->execute();
 
 $result = $stmt->get_result();
-$data = 0;
+$data = array();
 if ($row = $result->fetch_assoc()) {
-    $data = $row;
+    $data['total'] = $row['total'];
 }
 echo json_encode($data);
 

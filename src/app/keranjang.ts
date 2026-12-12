@@ -20,9 +20,9 @@ export class Keranjang extends Dexie {
         // , private productObject: Product
         super('CartDatabase');
         this.version(1).stores({
-            myCart: '++id, name',
+            myCart: 'id_product, name',
         });
-        this.myCart = this.table('Cart');
+        this.myCart = this.table('myCart');
     }
 
     // ganti jadi IndexedDB, integrasikno sendiri sama transaksi & produk

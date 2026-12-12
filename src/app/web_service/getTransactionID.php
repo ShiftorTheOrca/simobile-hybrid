@@ -15,7 +15,7 @@ $id = $_GET['id'];
 $sql = "SELECT * FROM sim_transaksi WHERE id_transaksi=?";
 
 $stmt = $conn->prepare($sql);
-$stmt->bind_param('i', $keyword);
+$stmt->bind_param('i', $id);
 
 $stmt->execute();
 $result = $stmt->get_result();
@@ -28,7 +28,7 @@ if ($row = $result->fetch_assoc()) {
         FROM sim_detail_transaksi dt WHERE dt.id_transaksi=?";
 
     $stmt = $conn->prepare($sql);
-    $stmt->bind_param('i', $keyword);
+    $stmt->bind_param('i', $id);
 
     $stmt->execute();
     $result = $stmt->get_result();
