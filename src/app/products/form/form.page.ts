@@ -11,11 +11,11 @@ import { Products } from '../../products';
 })
 export class FormPage implements OnInit {
   isEdit: boolean = false;
-  id_product: string = '';
+  id_product: number = 0;
 
   // Data input form
   name: string = '';
-  category: string = 'makanan';
+  category: number = 13;
   purchase_price: number | null = null;
   sale_price: number | null = null;
   stock: number | null = null;
@@ -64,23 +64,20 @@ export class FormPage implements OnInit {
     this.route.params.subscribe(params => {
       this.id_product = params['id_product'];
 
-      // Jika ada id_product di URL, berarti mode edit
-      if (this.id_product) {
+      // Jika ada id_product di URL (berubah dari default 0), berarti mode edit
+      if (this.id_product != 0) {
         this.isEdit = true;
 
         // Cari produk berdasarkan ID, lalu load data dalam form edit
-        for (let p of this.objProduct.products) {
-          if (p.id_product == this.id_product) {
-            this.name = p.name;
-            this.category = p.category;
-            this.purchase_price = p.purchase_price;
-            this.sale_price = p.sale_price;
-            this.stock = p.stock;
-            this.description = p.description;
-            this.url = p.url;
-            break;
-          }
-        }
+        this.objProduct.getProductByID(this.id_product).subscribe((data) => {
+          this.name = data.name;
+          this.category = data.category;
+          this.purchase_price = data.purchase_price;
+          this.sale_price = data.sale_price;
+          this.stock = data.stock;
+          this.description = data.description;
+          this.url = data.url;
+        });
       }
     });
   }
@@ -142,21 +139,19 @@ export class FormPage implements OnInit {
       : 'https://katalog.nurasouvenir.com/assets/images/product-placeholder.png';
 
     // Simpan ke service
-    if (this.isEdit) {
+    if (this.isEdit && this.id_product != 0) {
       this.objProduct.editProduct(
-        this.id_product,
         this.name,
         this.category,
         this.description,
         this.purchase_price!,
         this.sale_price!,
         this.stock!,
-        fotoUrl
+        fotoUrl,
+        this.id_product
       );
     } else {
-      const newId = (this.objProduct.products.length + 1).toString();
       this.objProduct.addProduct(
-        newId,
         this.name,
         this.category,
         this.description,

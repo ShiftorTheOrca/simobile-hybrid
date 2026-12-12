@@ -44,10 +44,13 @@ export class TransactionsPage implements OnInit {
   }
 
   muatTransaksi() {
-    this.daftarTransaksi = this.transaksiService.getRiwayat();
+    this.transaksiService.getTransactionList().subscribe((data) => {
+      this.daftarTransaksi = data;
+    })
+    // return this.transaksi.slice().sort((a, b) => new Date(b.tanggal).getTime() - new Date(a.tanggal).getTime());
   }
 
-  get totalItemCart(): number {
+  async totalItemCart(): Promise<number> {
     return this.keranjangService.hitungJumlahItem();
   }
 }

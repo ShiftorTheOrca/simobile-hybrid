@@ -19,7 +19,8 @@ export class ProductsPage implements OnInit {
   ) { }
 
   keywordSearch: string = "";
-  amounts: { [id_product: string]: number } = {}; // what the fak is this
+  // ternyata nde bawah iki caching buat amount yg mau dimasukno ke cart
+  amounts: { [id_product: number]: number } = {}; // what the fak is this
   productList: any[] = [];
 
   // Populate array dari service
@@ -76,21 +77,24 @@ export class ProductsPage implements OnInit {
     }
   }
 
-  getAmount(id_product: string): number {
+  // ambil jmlh item yg mau dimasukno ke cart (default 1)
+  getAmount(id_product: number): number {
     if (!this.amounts[id_product] || this.amounts[id_product] < 1) {
       this.amounts[id_product] = 1;
     }
     return this.amounts[id_product];
   }
 
-  tambahAmount(p: any) {
-    const sisa = this.getSisaStok(p);
+  // tambah jmlh item yg mau dimasukno ke cart di cache
+  async tambahAmount(p: any) {
+    const sisa = await this.getSisaStok(p);
     const current = this.getAmount(p.id_product);
     if (current < sisa) {
       this.amounts[p.id_product] = current + 1;
     }
   }
 
+  // kurangi jmlh item yg mau dimasukno ke cart di cache
   kurangAmount(p: any) {
     const current = this.getAmount(p.id_product);
     if (current > 1) {
@@ -98,12 +102,13 @@ export class ProductsPage implements OnInit {
     }
   }
 
-  getJumlahDiCart(id_product: string): number {
+  async getJumlahDiCart(id_product: number): Promise<number> {
     return this.keranjangService.getJumlahDiCart(id_product);
+    // return 0;
   }
 
-  getSisaStok(p: any): number {
-    const diCart = this.getJumlahDiCart(p.id_product);
+  async getSisaStok(p: any): Promise<number> {
+    const diCart = await this.getJumlahDiCart(p.id_product);
     const sisa = p.stock - diCart;
     return sisa > 0 ? sisa : 0;
   }
@@ -120,7 +125,7 @@ export class ProductsPage implements OnInit {
     }
   }
 
-  get totalItemCart(): number {
+  async totalItemCart(): Promise<number> {
     return this.keranjangService.hitungJumlahItem();
   }
 }

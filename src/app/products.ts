@@ -4,6 +4,17 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 
+export interface Product {
+    id_product: number;
+    name: string;
+    id_category: number;
+    description: string;
+    purchase_price: number;
+    sale_price: number;
+    stock: number;
+    url: string;
+}
+
 @Injectable({
     providedIn: 'root'
 })
@@ -43,20 +54,20 @@ export class Products {
     }
 
     editProduct(
-        p_name: string, p_category: string, p_description: string,
+        p_name: string, p_category: number, p_description: string,
         p_buy: number, p_price: number, p_stock: number, p_url: string,
-        p_id: string
+        p_id: number
     ) {
         const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
         const body = new URLSearchParams();
         body.set('name', p_name);
-        body.set('category', p_category);
+        body.set('category', p_category.toString());
         body.set('description', p_description);
         body.set('purchase_price', p_buy.toString());
         body.set('sale_price', p_price.toString());
         body.set('stock', p_stock.toString());
         body.set('url', p_url);
-        body.set('id_product', p_id);
+        body.set('id_product', p_id.toString());
 
         const urlEncodedData = body.toString();
         return this.http.post(
@@ -64,10 +75,10 @@ export class Products {
 
     }
 
-    kurangiStok(p_id: string, jumlah: number) {
+    kurangiStok(p_id: number, jumlah: number) {
         const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
         const body = new URLSearchParams();
-        body.set('id_product', p_id);
+        body.set('id_product', p_id.toString());
         body.set('jumlah', jumlah.toString());
         body.set('operand', '-');
 
@@ -77,10 +88,10 @@ export class Products {
 
     }
 
-    tambahStok(p_id: string, jumlah: number) {
+    tambahStok(p_id: number, jumlah: number) {
         const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
         const body = new URLSearchParams();
-        body.set('id_product', p_id);
+        body.set('id_product', p_id.toString());
         body.set('jumlah', jumlah.toString());
         body.set('operand', '+');
 

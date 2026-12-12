@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AnimationController } from '@ionic/angular';
 import { Products } from '../../products';
@@ -17,21 +17,24 @@ export class DetailsPage implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private obj_product: Products,
-    private animationCtrl: AnimationController
+    private animationCtrl: AnimationController,
+    private cdr: ChangeDetectorRef
   ) { }
 
   ngOnInit() {
-    this.product_list = this.obj_product.products;
     this.route.params.subscribe(params => {
       this.id = params['id_product'];
 
-      this.display_product = this.product_list.find(product => product.id_product == this.id);
+      this.obj_product.getProductByID(this.id).subscribe((data) => {
+        this.display_product = data;
+        this.cdr.markForCheck();
+      });
     });
   }
 
   ionViewWillEnter() {
     if (this.id) {
-      this.display_product = this.product_list.find(product => product.id_product == this.id);
+      this.cdr.detectChanges();
     }
     this.animatePageEnter();
   }

@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { AnimationController } from '@ionic/angular';
 import { Keranjang } from '../keranjang';
 import { Transaksi } from '../transaksi';
+import { Products } from '../products';
 
 @Component({
   selector: 'app-cart',
@@ -11,13 +12,14 @@ import { Transaksi } from '../transaksi';
   standalone: false,
 })
 export class CartPage implements OnInit {
-  idBaru: string = '';
+  idBaru: number = 0;
   isAlertOpen: boolean = false;
   alertButtons = ['OK'];
 
   constructor(
     public keranjangService: Keranjang,
     private transaksiService: Transaksi,
+    private productService: Products,
     private router: Router,
     private animationCtrl: AnimationController
   ) { }
@@ -45,39 +47,45 @@ export class CartPage implements OnInit {
     }
   }
 
-  isMaxStok(id_product: string, jumlah: number): boolean {
-    const prod = this.keranjangService.products.find(p => p.id_product == id_product);
-    return prod ? jumlah >= prod.stock : false;
+  isMaxStok(id_product: number, jumlah: number): boolean {
+    this.productService.getProductByID(id_product).subscribe(async (data) => {
+      return data ? jumlah >= data.stock : false;
+    });
+    return false;
   }
 
   get cart() {
-    return this.keranjangService.cart;
+    return this.keranjangService.myCart.toArray();
   }
 
-  hitungSubtotal(item: any): number {
+  async hitungSubtotal(item: any): Promise<number> {
     return this.keranjangService.hitungSubtotal(item);
   }
 
-  hitungTotal(): number {
+  async hitungTotal(): Promise<number> {
     return this.keranjangService.hitungTotalCart();
   }
 
-  tambah(id_product: string) {
+  tambah(id_product: number) {
     this.keranjangService.tambahJumlah(id_product);
   }
 
-  kurang(id_product: string) {
+  kurang(id_product: number) {
     this.keranjangService.kurangiJumlah(id_product);
   }
 
-  hapus(id_product: string) {
+  hapus(id_product: number) {
     this.keranjangService.hapusItem(id_product);
   }
 
-  konfirmasi() {
-    if (this.cart.length > 0) {
-      this.idBaru = this.transaksiService.bayar();
-      this.isAlertOpen = true;
+  async konfirmasi() {
+    const isiCart = await this.keranjangService.getAllItems();
+    if (isiCart.length > 0) {
+      const result = await this.transaksiService.bayar();
+      if (result != null) {
+        this.idBaru = result;
+        this.isAlertOpen = true;
+      } else console.log('Error');
     }
   }
 

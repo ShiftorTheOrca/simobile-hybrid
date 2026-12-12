@@ -6,6 +6,12 @@ import { Products } from './products';
 import { Observable } from 'rxjs';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 
+export interface Transaction {
+    id_transaction: number;
+    timestamp: string;
+    total_price: number;
+}
+
 @Injectable({
     providedIn: 'root'
 })
@@ -15,10 +21,6 @@ export class Transaksi {
         public cartService: Keranjang,
         private http: HttpClient
     ) { }
-
-    get cart() {
-        return this.cartService.cart;
-    }
 
     getProductList() {
         return this.productService.getProductList();
@@ -33,15 +35,7 @@ export class Transaksi {
         return this.http.get("https://ubaya.fun/hybrid/160423030/simobile/getTransactionID.php?id=" + id);
     }
 
-    addTransaksi(t_tanggal: Date, t_items: any[], p_total: number) {
-        this.transaksi.push({
-            id_transaksi: p_id,
-            tanggal: p_tanggal,
-            items: p_items,
-            total: p_total
-        });
-
-
+    addTransaksi(t_tanggal: Date, t_total: number, t_items: any[]): Observable<any> {
         // Formatting timestamp database
         const timestamp =
             t_tanggal.getFullYear() + '-' +
@@ -51,95 +45,73 @@ export class Transaksi {
             String(t_tanggal.getMinutes()).padStart(2, '0') + ':' +
             String(t_tanggal.getSeconds()).padStart(2, '0');
 
+        const itemsJson = JSON.stringify(t_items);
 
+        // API call
         const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
         const body = new URLSearchParams();
-        body.set('name', timestamp;
-        body.set('id_category', p_category.toString());
-        body.set('description', p_description);
-        body.set('purchase_price', p_buy.toString());
-        body.set('sale_price', p_price.toString());
-        body.set('stock', p_stock.toString());
-        body.set('url', p_url);
+        body.set('timestamp', timestamp);
+        body.set('total', t_total.toString());
+        body.set('items', itemsJson);
 
         const urlEncodedData = body.toString();
-        return this.http.post(
-            "https://ubaya.fun/hybrid/160423030/simobile/createProduct.php", urlEncodedData, { headers });
+        return this.http.post("https://ubaya.fun/hybrid/160423030/simobile/createTransaction.php", urlEncodedData, { headers });
     }
 
+    async bayar() {
+        let items: any[] = [];
+        var totalBelanja = 0;
 
-    getRiwayat() {
-        return this.transaksi.slice().sort((a, b) => new Date(b.tanggal).getTime() - new Date(a.tanggal).getTime());
-    }
+        var cart = this.cartService.myCart.toArray();
+        (await cart).forEach((item) => {
+            // Hitung total belanja
+            totalBelanja += item.price * item.amount;
 
-    bayar() {
-        let cart = this.cartService.cart;
-        let items = [];
-        for (let i = 0; i < cart.length; i++) {
+            // Simpan detail transaksi ke array
             items.push({
-                id_product: cart[i].id_product,
-                name: cart[i].name,
-                harga: cart[i].harga,
-                jumlah: cart[i].jumlah
+                id_product: item.id_product,
+                harga: item.price,
+                jumlah: item.amount
             });
-        }
-        let id_baru = "" + (this.transaksi.length + 1);
-        this.addTransaksi(
-            id_baru,
-            new Date(),
-            items,
-            this.cartService.hitungTotalCart()
-        );
-        this.cartService.empty();
-        return id_baru;
-    }
-    
-    totalTransaksiToday() {
-        let currentDate = new Date();
-        let totalTransaksi = 0;
-        for (let i = 0; i < this.transaksi.length; i++) {
-            let tDate = new Date(this.transaksi[i].tanggal);
-            if (currentDate.getDate() == tDate.getDate()
-                && currentDate.getMonth() == tDate.getMonth()
-                && currentDate.getFullYear() == tDate.getFullYear()
-            ) {
-                totalTransaksi++;
+        });
+
+        this.addTransaksi(new Date(), totalBelanja, items).subscribe(response => {
+            this.cartService.empty();
+            if (response.result == 'success') {
+                const id_baru = response.last_id;
+                console.log(id_baru);
+
+                return id_baru;
+            } else {
+                return null
             }
-        }
-        return totalTransaksi;
+        });
+    }
+
+    totalTransaksiToday() {
+        // Formatting timestamp database
+        const currentDate = new Date();
+        const timestamp =
+            currentDate.getFullYear() + '-' +
+            String(currentDate.getMonth() + 1).padStart(2, '0') + '-' +
+            String(currentDate.getDate()).padStart(2, '0');
+
+        // API call
+        const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+        const body = new URLSearchParams();
+        body.set('timestamp', timestamp);
+
+        const urlEncodedData = body.toString();
+        return this.http.post("https://ubaya.fun/hybrid/160423030/simobile/getTransactionCountDate.php", urlEncodedData, { headers });
     }
 
     produkTerlaris() { // kalo pakai DB tinggal group by, ini mbuat list produk baru lagi, cek item dalam tiap transaksi, terus update list produk(push / update qty)
-        let penjualan: { id_product: string, name: string, jumlah: number }[] = [];
-        for (let i = 0; i < this.transaksi.length; i++) {
-            for (let j = 0; j < this.transaksi[i].items.length; j++) {
-                let item = this.transaksi[i].items[j];
-                let ketemu = false;
+        // API call
+        const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+        const body = new URLSearchParams();
+        const urlEncodedData = body.toString();
+        return this.http.post("https://ubaya.fun/hybrid/160423030/simobile/getMostBoughtProduct.php", urlEncodedData, { headers });
 
-                for (let k = 0; k < penjualan.length; k++) {
-                    if (penjualan[k].id_product == item.id_product) {
-                        penjualan[k].jumlah += item.jumlah;
-                        ketemu = true;
-                    }
-                }
-
-                if (!ketemu) {
-                    penjualan.push({
-                        id_product: item.id_product,
-                        name: item.name,
-                        jumlah: item.jumlah
-                    });
-                }
-            }
-        }
-
-        let terlaris = penjualan[0]; // langsung set di produk 0 biar langsung cek [1]
-        for (let i = 1; i < penjualan.length; i++) {
-            if (penjualan[i].jumlah > terlaris.jumlah) {
-                terlaris = penjualan[i];
-            }
-        }
-
-        return terlaris; //dalam bentuk {id,nama,jumlah}
+        // return terlaris; //dalam bentuk {id,nama,jumlah}
     }
 }
