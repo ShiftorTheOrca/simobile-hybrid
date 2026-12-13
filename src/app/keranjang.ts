@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { Products, Product } from './products';
-import { Observable } from 'rxjs';
+import { Products } from './products';
+import { Observable, firstValueFrom } from 'rxjs';
 import { Dexie } from 'dexie';
 
 export interface CartItem {
@@ -17,7 +17,6 @@ export class Keranjang extends Dexie {
     myCart: Dexie.Table<CartItem, number>;
 
     constructor(public productService: Products) {
-        // , private productObject: Product
         super('CartDatabase');
         this.version(1).stores({
             myCart: 'id_product, name',
@@ -50,7 +49,7 @@ export class Keranjang extends Dexie {
     // }
 
 
-    async addItem(id_product: number, name: string, price: number, qty: number): Promise<void> {
+    /*async addItem(id_product: number, name: string, price: number, qty: number): Promise<void> {
         // Cek stock barang dulu
         this.productService.getProductByID(id_product).subscribe(async (data) => {
             // Load data ke objek penampung (this.selectedProduct) & ambil data dari cart
@@ -60,6 +59,8 @@ export class Keranjang extends Dexie {
                 .equals(id_product)
                 .first();
 
+            console.log('selectedCartItem: ' + selectedCartItem)
+
             // Kalau barang sudah ada, update stock cart. Kalau blm, insert ke cart. 
             if (selectedCartItem) {
                 // Kalau melebihi jumlah, limit ke maksimal (ini if-else)
@@ -67,11 +68,19 @@ export class Keranjang extends Dexie {
                 const qty_save = (selectedCartItem.amount + qty) <= maxStock
                     ? qty
                     : maxStock - selectedCartItem.amount;
+                console.log('Sudah ada di cart sebanyak ' + selectedCartItem.amount);
+                console.log('Ditambah ' + qty);
+                console.log('Sedangkan maksimal stok = ' + maxStock);
+                console.log('Jadi yg disimpan sebanyak: ' + qty_save);
                 await this.increaseNum(selectedCartItem.id_product, qty_save);
 
             } else {
                 // Kalau melebihi jumlah, limit ke maksimal (ini juga if-else)
                 const qty_save = qty <= maxStock ? qty : maxStock
+                console.log('Blm ada di cart');
+                console.log('Tambah ke cart sebanyak ' + qty);
+                console.log('Sedangkan maksimal stok = ' + maxStock);
+                console.log('Jadi yg disimpan sebanyak: ' + qty_save);
                 await this.myCart.add({
                     id_product: id_product,
                     name: name,
@@ -80,6 +89,26 @@ export class Keranjang extends Dexie {
                 });
             }
         });
+    }*/
+
+    async addItem(id_product: number, name: string, price: number, qty: number): Promise<void> {
+        const product = await firstValueFrom(this.productService.getProductByID(id_product));
+        const maxStock = parseInt(product.stock);
+        const adaDiCart = await this.myCart.get(id_product);
+        const jmlhYgSdhDiCart = adaDiCart ? adaDiCart.amount : 0;
+
+        const melebihiStock = qty > maxStock - jmlhYgSdhDiCart;
+
+        if (melebihiStock) {
+            qty = maxStock - jmlhYgSdhDiCart;
+        }
+        if (qty <= 0) return;
+
+        if (adaDiCart) {
+            await this.increaseNum(id_product, qty);
+        } else {
+            await this.myCart.add({id_product: id_product, name: name, price: price, amount: qty});
+        }
     }
 
     async removeItem(id_product: number): Promise<void> {
@@ -94,12 +123,11 @@ export class Keranjang extends Dexie {
         // Get the item from the database
         const item = await this.myCart.get(id_product);
 
-        // If the item exists, increase the 'num' property by 1
+        // If the item exists, increase the 'amount' property
         if (item) {
-            item.amount += amount;
-
+            var qty = item.amount += amount;
             // Update the item in the database
-            await this.myCart.update(id_product, { amount: item.amount });
+            await this.myCart.update(id_product, { amount: qty });
         }
     }
 
@@ -109,19 +137,15 @@ export class Keranjang extends Dexie {
 
         // If the item exists, decrease the 'num' property by 1
         if (item) {
-            item.amount -= amount;
+            var qty = item.amount -= amount;
             // If the item's 'num' property is 1, remove the item
             if (item.amount <= 0) {
                 this.removeItem(id_product);
             } else {
                 // Update the item in the database
-                await this.myCart.update(id_product, { amount: item.amount });
+                await this.myCart.update(id_product, { amount: qty });
             }
         }
-    }
-
-    AddCart(p_id: number, p_name: string, p_price: number, qty: number) {
-        this.addItem(p_id, p_name, p_price, qty);
     }
 
     async getJumlahDiCart(id_product: number): Promise<number> {
@@ -131,19 +155,10 @@ export class Keranjang extends Dexie {
             .first();
 
         // if (ketemu), return item amount; else 0
-        return selectedCartItem ? selectedCartItem.amount : 0;
-    }
-
-    tambahJumlah(p_id: number) {
-        this.increaseNum(p_id, 1);
-    }
-
-    kurangiJumlah(p_id: number) {
-        this.decreaseNum(p_id, 1);
-    }
-
-    hapusItem(p_id: number) {
-        this.removeItem(p_id);
+        if (selectedCartItem){
+            console.log('Ada' + selectedCartItem?.name + ": " + selectedCartItem?.amount);
+            return selectedCartItem.amount
+        } else return 0;
     }
 
     async empty() { //kalo transaksi jalan ini buat ngosongin cart sekalian ngurangi stok

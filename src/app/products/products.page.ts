@@ -19,18 +19,31 @@ export class ProductsPage implements OnInit {
   ) { }
 
   keywordSearch: string = "";
-  // ternyata nde bawah iki caching buat amount yg mau dimasukno ke cart
-  amounts: { [id_product: number]: number } = {}; // what the fak is this
   productList: any[] = [];
 
-  cartAmounts: { [id: number]: number } = {}; // caching mirip pny Nelson
-  sisaStok: { [id: number]: number } = {};
+
+  // caching buat amount yg AKAN dimasukno ke cart
+  stockInInventory: { [id: number]: number } = {}; // barang di inventory
+  amounts: { [id_product: number]: number } = {};  // barang yg AKAN dimasukno cart
+  cartAmounts: { [id: number]: number } = {};      // barang yg SUDAH di cart
   totalItemCart: number = 0;
 
   // Populate array dari service
   ngOnInit() {
+    this.refresh();
+  }
+
+  ionViewWillEnter() {
+    if (this.keywordSearch && this.keywordSearch.trim() !== '') {
+      this.searchProduct();
+    } else {
+      this.getAllProducts();
+    }
+  }
+
+  refresh() {
     this.getAllProducts();
-    this.updateTotalItemCart();
+    this.loadCartAmounts();
   }
 
   // Mengisi array dengan semua data
@@ -39,6 +52,8 @@ export class ProductsPage implements OnInit {
       (data) => {
         this.productList = data;
         this.cdr.detectChanges();
+        this.loadStockInventory();
+        this.loadCartAmounts();
       }
     );
   }
@@ -51,11 +66,121 @@ export class ProductsPage implements OnInit {
       this.objProduct.searchProduct(this.keywordSearch).subscribe(
         (data) => {
           this.productList = data;
+          this.loadStockInventory();
           this.cdr.detectChanges();
         }
       );
     }
   }
+
+
+  // ================ Jumlah data yang AKAN dimasukkan ke cart getter/setter ================
+
+  // ambil jmlh item yg mau dimasukno ke cart (default 1)
+  getAmount(id_product: number): number {
+    if (!this.amounts[id_product] || this.amounts[id_product] < 1) {
+      this.amounts[id_product] = 1;
+    }
+    return this.amounts[id_product];
+  }
+
+  // tambah jmlh item yg mau dimasukno ke cart di cache
+  tambahAmount(p: any) {
+    const stockInventory = this.stockInInventory[p.id_product];
+    const current = this.getAmount(p.id_product);
+    const inCart = this.cartAmounts[p.id_product]
+    const buffer = stockInventory - inCart
+
+    /* 
+    console.log('Yang mau dimasukno cart: ' + current);
+    console.log('Sisa stok di inventory: ' + stockInventory);
+    console.log('MAKSIMAL yang bisa ditambahno: ' + buffer);
+    console.log('Jadi, current (' + current + ') < buffer(' + buffer + ') = ' + (current < buffer));
+    console.log(getAmount(p.id_product) >= stockInInventory[p.id_product]);
+    */
+
+    if (current < buffer) {
+      this.amounts[p.id_product] = current + 1;
+      // console.log('Sekarang yang mau dimasukno cart: ' + this.amounts[p.id_product]);
+    } else this.amounts[p.id_product] = buffer;
+  } // limit jadi sisa barang di inventory
+
+  // kurangi jmlh item yg mau dimasukno ke cart di cache
+  kurangAmount(p: any) {
+    const current = this.getAmount(p.id_product);
+    if (current > 1) {
+      this.amounts[p.id_product] = current - 1;
+    } else this.amounts[p.id_product] = 1;
+  }
+
+  // ================ ====================================================== ================
+
+
+
+  // ================ ============== Handler button addToCart ============== ================
+
+  async addToCart(p: any) {
+    const qty = this.getAmount(p.id_product);
+    if (qty > 0 && !this.isMaxCart(p)) {
+      await this.keranjangService.addItem(p.id_product, p.name, p.sale_price, qty);
+      this.amounts[p.id_product] = 1;
+      // refresh 
+      await this.loadCartAmounts();
+      this.cdr.detectChanges();
+    }
+  }
+
+  // ================ ====================================================== ================
+
+
+  // ================ ==================== Data getter ===================== ================
+
+  // Ambil data 1 barang YANG SUDAH ADA di cart
+  async getJumlahDiCart(id_product: number): Promise<number> {
+    return this.keranjangService.getJumlahDiCart(id_product);
+  }
+
+  // Ambil data semua YANG SUDAH ADA di cart
+  async loadCartAmounts() {
+    for (const p of this.productList) {
+      this.cartAmounts[p.id_product] =
+        await this.keranjangService.getJumlahDiCart(p.id_product);
+    }
+    this.loadTotalItemCart();
+  }
+
+  // Jumlah semua barang yg ada di cart
+  loadTotalItemCart() {
+    this.totalItemCart = 0;
+
+    const id_in_cart = Object.keys(this.cartAmounts);
+    for (var id_product of id_in_cart) {
+      this.totalItemCart += this.cartAmounts[parseInt(id_product)]
+    }
+    this.cdr.markForCheck();
+  }
+
+  // Sisa stok = stok barang - barang di keranjang
+  // = barang yg bisa DITAMBAHKAN ke keranjang
+  async getSisaStok(p: any): Promise<number> {
+    const diCart = await this.getJumlahDiCart(p.id_product);
+    const sisa = p.stock - diCart;
+    return sisa > 0 ? sisa : 0;
+  }
+
+  async loadStockInventory() {
+    this.productList.forEach(product => {
+      this.stockInInventory[product.id_product] = product.stock;
+    });
+  }
+
+  isMaxCart(p: any): boolean {
+    return p.stock <= 0 || this.cartAmounts[p.id_product] >= p.stock;
+  }
+
+  // ================ ====================================================== ================
+
+
 
   // Dipanggil otomatis setelah halaman produk tampil di layar
   ionViewDidEnter() {
@@ -81,88 +206,4 @@ export class ProductsPage implements OnInit {
       animation.play();
     }
   }
-
-  // ambil jmlh item yg mau dimasukno ke cart (default 1)
-  getAmount(id_product: number): number {
-    if (!this.amounts[id_product] || this.amounts[id_product] < 1) {
-      this.amounts[id_product] = 1;
-    }
-    return this.amounts[id_product];
-  }
-
-  // tambah jmlh item yg mau dimasukno ke cart di cache
-  async tambahAmount(p: any) {
-    const sisa = await this.getSisaStok(p);
-    const current = this.getAmount(p.id_product);
-    if (current < sisa) {
-      this.amounts[p.id_product] = current + 1;
-    }
-  }
-
-  // kurangi jmlh item yg mau dimasukno ke cart di cache
-  kurangAmount(p: any) {
-    const current = this.getAmount(p.id_product);
-    if (current > 1) {
-      this.amounts[p.id_product] = current - 1;
-    }
-  }
-
-  async getJumlahDiCart(id_product: number): Promise<number> {
-    return this.keranjangService.getJumlahDiCart(id_product);
-    // return 0;
-  }
-
-  // async getJumlahDataCart() {
-  //   this.cart.forEach(element => {
-  //     this.cartAmounts[element.id_product] = element.amount;
-  //   });
-  // }
-
-  // Ambil data YANG SUDAH ADA di cart
-  async loadCartAmounts() {
-    for (const p of this.productList) {
-      this.cartAmounts[p.id_product] =
-        await this.keranjangService.getJumlahDiCart(p.id_product);
-    }
-  }
-
-  async loadSisaStok() {
-    for (const p of this.productList) {
-      this.sisaStok[p.id_product] =
-        await this.getSisaStok(p);
-    }
-  }
-
-  // Sisa stok = stok barang - barang di keranjang
-  async getSisaStok(p: any): Promise<number> {
-    const diCart = await this.getJumlahDiCart(p.id_product);
-    const sisa = p.stock - diCart;
-    return sisa > 0 ? sisa : 0;
-  }
-
-  isMaxCart(p: any): boolean {
-    return p.stock <= 0 || this.cartAmounts[p.id_product] >= p.stock;
-  }
-
-  addToCart(p: any) {
-    const qty = this.getAmount(p.id_product);
-    if (qty > 0 && !this.isMaxCart(p)) {
-      this.keranjangService.AddCart(p.id_product, p.name, p.sale_price, qty);
-      this.amounts[p.id_product] = 1;
-    }
-  }
-
-  // async totalItemCart(): Promise<number> {
-  //   return this.keranjangService.hitungJumlahItem();
-  // }
-
-  async updateTotalItemCart() {
-    const items = await this.keranjangService.getAllItems();
-
-    this.totalItemCart = 0;
-    items.forEach((data) => {
-      this.totalItemCart += data.amount;
-    });
-  }
-
 }

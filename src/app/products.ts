@@ -61,7 +61,7 @@ export class Products {
         const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
         const body = new URLSearchParams();
         body.set('name', p_name);
-        body.set('category', p_category.toString());
+        body.set('id_category', p_category.toString());
         body.set('description', p_description);
         body.set('purchase_price', p_buy.toString());
         body.set('sale_price', p_price.toString());
@@ -72,7 +72,6 @@ export class Products {
         const urlEncodedData = body.toString();
         return this.http.post(
             "https://ubaya.fun/hybrid/160423030/simobile/updateProduct.php", urlEncodedData, { headers });
-
     }
 
     kurangiStok(p_id: number, jumlah: number) {

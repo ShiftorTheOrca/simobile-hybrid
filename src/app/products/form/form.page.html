@@ -21,19 +21,7 @@
     <!-- Kategori Produk -->
     <ion-item>
       <ion-select label="Kategori Produk" labelPlacement="stacked" [(ngModel)]="category">
-        <ion-select-option value="1">Makanan Segar</ion-select-option>
-        <ion-select-option value="2">Makanan Olahan dan Kemasan</ion-select-option>
-        <ion-select-option value="3">Minuman</ion-select-option>
-        <ion-select-option value="4">Barang Rumah Tangga</ion-select-option>
-        <ion-select-option value="5">Pakaian dan Perlengkapan Pribadi</ion-select-option>
-        <ion-select-option value="6">Peralatan Elektronik dan Barang-Barang Rumah Tangga</ion-select-option>
-        <ion-select-option value="7">Perlengkapan Bayi dan Anak-Anak</ion-select-option>
-        <ion-select-option value="8">Alat Tulis dan Perlengkapan Kantor</ion-select-option>
-        <ion-select-option value="9">Kecantikan dan Perawatan Pribadi</ion-select-option>
-        <ion-select-option value="10">Obat-Obatan dan Produk Kesehatan</ion-select-option>
-        <ion-select-option value="11">Hewan Peliharaan</ion-select-option>
-        <ion-select-option value="12">Produk Organik dan Kesehatan</ion-select-option>
-        <ion-select-option value="13">Lain-lain</ion-select-option>
+        <ion-select-option *ngFor="let c of categories" [value]="c.id">{{ c.name }}</ion-select-option>
       </ion-select>
     </ion-item>
 
@@ -88,4 +76,8 @@
   <ion-alert [isOpen]="isAlertOpen" header="Informasi"
     [message]="isEdit ? 'Data berhasil diubah!' : 'Data berhasil ditambahkan!'" [buttons]="alertButtons"
     (didDismiss)="onAlertDismiss()"></ion-alert>
+
+  <!-- Alert Notifikasi Berhasil -->
+  <ion-alert [isOpen]="isAlertErrorOpen" header="Error" [message]="isEdit ? 'Gagal ubah data' : 'Gagal tambah data'"
+    [buttons]="alertButtons"></ion-alert>
 </ion-content>

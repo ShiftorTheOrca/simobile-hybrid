@@ -14,7 +14,7 @@ if ($conn->connect_error) {
 if (
    isset(
    $_POST['name'],
-   $_POST['category'],
+   $_POST['id_category'],
    $_POST['description'],
    $_POST['purchase_price'],
    $_POST['sale_price'],
@@ -22,6 +22,7 @@ if (
    $_POST['url']
 )
 ) {
+   extract($_POST);
    $url = ($_POST['url'] != '') ? $_POST['url'] : 'https://katalog.nurasouvenir.com/assets/images/product-placeholder.png"';
    $stmt = $conn->prepare(
       "INSERT INTO sim_products 

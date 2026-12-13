@@ -14,7 +14,7 @@ if ($conn->connect_error) {
 if (
   isset(
   $_POST['name'],
-  $_POST['category'],
+  $_POST['id_category'],
   $_POST['description'],
   $_POST['purchase_price'],
   $_POST['sale_price'],

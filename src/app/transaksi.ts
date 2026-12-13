@@ -8,6 +8,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 
 // Claude
 import { map } from 'rxjs/operators';
+import { firstValueFrom } from 'rxjs';
 
 export interface Transaction {
     id_transaction: number;
@@ -62,11 +63,12 @@ export class Transaksi {
     }
 
     async bayar() {
+        console.log('bayar');
         let items: any[] = [];
         var totalBelanja = 0;
 
-        var cart = this.cartService.myCart.toArray();
-        (await cart).forEach((item) => {
+        const cart = await this.cartService.myCart.toArray();
+        cart.forEach((item) => {
             // Hitung total belanja
             totalBelanja += item.price * item.amount;
 
@@ -78,17 +80,15 @@ export class Transaksi {
             });
         });
 
-        this.addTransaksi(new Date(), totalBelanja, items).subscribe(response => {
-            this.cartService.empty();
-            if (response.result == 'success') {
-                const id_baru = response.last_id;
-                console.log(id_baru);
+        const response = await firstValueFrom(
+            this.addTransaksi(new Date(), totalBelanja, items)
+        );
 
-                return id_baru;
-            } else {
-                return null
-            }
-        });
+        if (response.result == 'success') {
+            await this.cartService.empty();
+            return parseInt(response.last_id);
+        }
+        return null;
     }
 
     totalTransaksiToday() {
@@ -115,7 +115,7 @@ export class Transaksi {
         const body = new URLSearchParams();
         const urlEncodedData = body.toString();
         const result = this.http.post<any>("https://ubaya.fun/hybrid/160423030/simobile/getMostBoughtProduct.php", urlEncodedData, { headers });
-        
+
         return result.pipe(map(res => (res && res.name) ? res : null))
         // return terlaris; //dalam bentuk {id,nama,jumlah}
     }

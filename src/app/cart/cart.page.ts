@@ -4,6 +4,7 @@ import { AnimationController } from '@ionic/angular';
 import { Keranjang, CartItem } from '../keranjang';
 import { Transaksi } from '../transaksi';
 import { Products } from '../products';
+import { Observable, firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-cart',
@@ -12,15 +13,16 @@ import { Products } from '../products';
   standalone: false,
 })
 export class CartPage implements OnInit {
-  cart: CartItem[] = [];
+  cart: CartItem[] = []; // barang yg SUDAH di cart
   idBaru: number = 0;
   isAlertOpen: boolean = false;
   alertButtons = ['OK'];
+  productList: any[] = [];
+
+  stockInInventory: { [id: number]: number } = {}; // barang di inventory
 
   cartLenght = 0;
-
-  // GPT fix UI async integration
-  total: number = 0;
+  grandTotal: number = 0;
 
   constructor(
     public keranjangService: Keranjang,
@@ -32,12 +34,120 @@ export class CartPage implements OnInit {
   ) { }
 
   async ngOnInit() {
+    await this.loadData();
+  }
+
+  async ionViewWillEnter() {
+    this.animateSummaryCard();
+    await this.loadData();
+  }
+
+  async loadData() {
+    await this.loadStock();
     await this.loadCart();
   }
 
-  ionViewWillEnter() {
-    this.animateSummaryCard();
+  // Mengisi array dengan semua data
+  getAllProducts() {
+    this.productService.getProductList().subscribe(
+      (data) => {
+        this.productList = data;
+        this.loadStockInventory();
+        this.cdr.detectChanges();
+      }
+    );
   }
+
+  // Mengisi stok barang yg ada di inventory
+  async loadStockInventory() {
+    this.productList.forEach(product => {
+      this.stockInInventory[product.id_product] = product.stock;
+    });
+  }
+
+  async calculateTotal() {
+    this.grandTotal = 0;
+
+    this.cart.forEach(product => {
+      this.grandTotal += product.amount * product.price;
+    });
+
+    this.cdr.detectChanges();
+  }
+
+
+  isMaxStok(id_product: number, jumlah: number): boolean {
+    // const stok = this.stockInInventory[id_product];
+    // return stok !== undefined && jumlah >= stok;
+
+    const productInCart = this.cart.find(product => product.id_product == id_product)
+    if (productInCart) {
+      if (productInCart?.amount >= this.stockInInventory[id_product]) {
+        return true;
+      }
+    }
+    return false
+  }
+
+  async loadStock() {
+    const data = await firstValueFrom(this.productService.getProductList());
+    this.productList = data;
+    this.stockInInventory = {};
+    data.forEach((p: any) => this.stockInInventory[p.id_product] = Number(p.stock));
+  }
+
+  async loadCart() {
+    this.cart = await this.keranjangService.getAllItems();
+    this.cartLenght = this.cart.length;
+    await this.calculateTotal();
+    this.cdr.markForCheck();
+  }
+
+  async hitungTotal(): Promise<number> {
+    return this.keranjangService.hitungTotalCart();
+  }
+
+  async tambah(id_product: number) {
+    await this.keranjangService.increaseNum(id_product, 1);
+    await this.loadCart();
+  }
+
+  async kurang(id_product: number) {
+    await this.keranjangService.decreaseNum(id_product, 1);
+    await this.loadCart();
+  }
+
+  async hapus(id_product: number) {
+    await this.keranjangService.removeItem(id_product);
+    await this.loadCart();
+  }
+
+  async konfirmasi() {
+    console.log('konfirmasi');
+    await this.loadCart()
+    if (this.cart.length > 0) {
+      const result = await this.transaksiService.bayar();
+      console.log(result);
+      if (result != null) {
+        this.idBaru = result;
+        this.isAlertOpen = true;
+        this.cdr.detectChanges();
+        await this.loadCart();
+
+      } else console.log('Error');
+    }
+  }
+
+  onAlertDismiss() {
+    this.isAlertOpen = false;
+    if (this.idBaru) {
+      this.router.navigate(['/transactions/detail', this.idBaru]);
+    }
+  }
+
+
+
+
 
   animateSummaryCard() {
     const cardEl = document.querySelector('#cartSummaryCard') as HTMLElement;
@@ -52,57 +162,6 @@ export class CartPage implements OnInit {
           { offset: 1, opacity: '1', transform: 'translateY(0px)' }
         ]);
       animation.play();
-    }
-  }
-
-  isMaxStok(id_product: number, jumlah: number): boolean {
-    this.productService.getProductByID(id_product).subscribe(async (data) => {
-      return data ? jumlah >= data.stock : false;
-    });
-    return false;
-  }
-
-  async loadCart() {
-    this.cart = await this.keranjangService.getAllItems();
-    this.cartLenght = this.cart.length;
-    this.cdr.markForCheck();
-  }
-
-  async hitungTotal(): Promise<number> {
-    return this.keranjangService.hitungTotalCart();
-  }
-
-  async updateTotal() {
-    this.total = await this.hitungTotal();
-  }
-
-  tambah(id_product: number) {
-    this.keranjangService.tambahJumlah(id_product);
-  }
-
-  kurang(id_product: number) {
-    this.keranjangService.kurangiJumlah(id_product);
-  }
-
-  hapus(id_product: number) {
-    this.keranjangService.hapusItem(id_product);
-  }
-
-  async konfirmasi() {
-    this.loadCart()
-    if (this.cart.length > 0) {
-      const result = await this.transaksiService.bayar();
-      if (result != null) {
-        this.idBaru = result;
-        this.isAlertOpen = true;
-      } else console.log('Error');
-    }
-  }
-
-  onAlertDismiss() {
-    this.isAlertOpen = false;
-    if (this.idBaru) {
-      this.router.navigate(['/transactions/detail', this.idBaru]);
     }
   }
 }
