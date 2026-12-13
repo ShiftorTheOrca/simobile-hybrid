@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AnimationController } from '@ionic/angular';
 import { Transaksi } from '../../transaksi';
@@ -10,19 +10,26 @@ import { Transaksi } from '../../transaksi';
   standalone: false,
 })
 export class DetailPage implements OnInit {
-  id_transaksi: string = '';
+  id_transaksi: number = 0;
   transaksi: any = null;
 
   constructor(
     private route: ActivatedRoute,
     private transaksiService: Transaksi,
-    private animationCtrl: AnimationController
+    private animationCtrl: AnimationController,
+    private cdr: ChangeDetectorRef
   ) { }
 
   ngOnInit() {
     this.route.params.subscribe(params => {
       this.id_transaksi = params['id_transaksi'];
-      this.transaksi = this.transaksiService.getTransaksiById(this.id_transaksi);
+
+      if (this.id_transaksi != 0) {
+        this.transaksiService.getTransactionByID(this.id_transaksi).subscribe((data) => {
+          this.transaksi = data;
+          this.cdr.markForCheck();    
+        });
+      }
     });
   }
 

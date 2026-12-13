@@ -1,7 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AnimationController } from '@ionic/angular';
-import { Products } from '../../products';
+import { Products, Product } from '../../products';
 
 @Component({
   selector: 'app-details',
@@ -11,27 +11,31 @@ import { Products } from '../../products';
 })
 export class DetailsPage implements OnInit {
 
-  product_list: any[] = []
   id: number = 0
-  display_product = this.product_list[0];
+  display_product: any;
   constructor(
     private route: ActivatedRoute,
     private obj_product: Products,
-    private animationCtrl: AnimationController
+    private animationCtrl: AnimationController,
+    private cdr: ChangeDetectorRef
   ) { }
 
   ngOnInit() {
-    this.product_list = this.obj_product.products;
     this.route.params.subscribe(params => {
       this.id = params['id_product'];
+      console.log(this.id);
 
-      this.display_product = this.product_list.find(product => product.id_product == this.id);
+      this.obj_product.getProductByID(this.id).subscribe((data) => {
+        console.log(data);
+        this.display_product = data.product;
+        this.cdr.markForCheck();
+      });
     });
   }
 
   ionViewWillEnter() {
     if (this.id) {
-      this.display_product = this.product_list.find(product => product.id_product == this.id);
+      this.cdr.detectChanges();
     }
     this.animatePageEnter();
   }

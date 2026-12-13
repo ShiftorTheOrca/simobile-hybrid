@@ -15,7 +15,7 @@
   </ion-header>
 
   <!-- keranjang kosong -->
-  <ion-list *ngIf="cart.length == 0">
+  <ion-list *ngIf="cartLenght == 0">
     <ion-item>
       <ion-label class="ion-text-center">
         <h2>Keranjang Belanja Kosong</h2>
@@ -30,15 +30,15 @@
   </ion-list>
 
   <!-- keranjang -->
-  <div *ngIf="cart.length > 0">
+  <div *ngIf="cartLenght > 0">
     <ion-list lines="full">
       <ion-item-sliding *ngFor="let item of cart">
         <ion-item>
           <ion-label>
             <h2>{{ item.name }}</h2>
-            <p>Harga: Rp {{ item.harga | number }}</p>
-            <p>Subtotal: Rp {{ hitungSubtotal(item) | number }}</p>
-            <p *ngIf="isMaxStok(item.id_product, item.jumlah)">
+            <p>Harga: Rp {{ item.price | number }}</p>
+            <p>Subtotal: Rp {{ item.price * item.amount }}</p>
+            <p *ngIf="isMaxStok(item.id_product, item.amount)">
               <ion-text color="danger"><small>Mencapai batas stok</small></ion-text>
             </p>
           </ion-label>
@@ -47,10 +47,10 @@
             <ion-icon name="remove-outline" slot="icon-only"></ion-icon>
           </ion-button>
           <ion-text class="ion-padding-horizontal">
-            {{ item.jumlah }}
+            {{ item.amount }}
           </ion-text>
           <ion-button size="small" fill="outline" (click)="tambah(item.id_product)"
-            [disabled]="isMaxStok(item.id_product, item.jumlah)">
+            [disabled]="isMaxStok(item.id_product, item.amount)">
             <ion-icon name="add-outline" slot="icon-only"></ion-icon>
           </ion-button>
           <ion-button size="small" color="danger" (click)="hapus(item.id_product)">
@@ -73,7 +73,7 @@
           <ion-card-title>Ringkasan Belanja</ion-card-title>
         </ion-card-header>
         <ion-card-content>
-          Total Belanja: Rp {{ hitungTotal() | number }}<br>
+          Total Belanja: Rp {{ grandTotal }}<br>
 
           <ion-button id="btn-konfirmasi" expand="block" color="primary" class="ion-margin-top" (click)="konfirmasi()">
             Konfirmasi Transaksi

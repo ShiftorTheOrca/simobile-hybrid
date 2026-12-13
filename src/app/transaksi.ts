@@ -2,214 +2,121 @@ import { Injectable } from '@angular/core';
 import { Keranjang } from './keranjang';
 import { Products } from './products';
 
+// Library buat database & HTTP header API call
+import { Observable } from 'rxjs';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+
+// Claude
+import { map } from 'rxjs/operators';
+import { firstValueFrom } from 'rxjs';
+
+export interface Transaction {
+    id_transaction: number;
+    timestamp: string;
+    total_price: number;
+}
+
 @Injectable({
     providedIn: 'root'
 })
 export class Transaksi {
     constructor(
         public productService: Products,
-        public cartService: Keranjang
+        public cartService: Keranjang,
+        private http: HttpClient
     ) { }
 
-    get cart() {
-        return this.cartService.cart;
+    getProductList() {
+        return this.productService.getProductList();
     }
 
-    get products() {
-        return this.productService.products;
+    // API call 
+    getTransactionList(): Observable<any> {
+        return this.http.get("https://ubaya.fun/hybrid/160423030/simobile/getTransactionList.php");
     }
 
-    transaksi = [
-        {
-            id_transaksi: "1",
-            tanggal: new Date(),
-            items: [
-                { id_product: "1", name: "Banoffee Original", harga: 30000, jumlah: 2 },
-                { id_product: "9", name: "teh", harga: 10000, jumlah: 2 }
-            ],
-            total: 80000
-        },
-        {
-            id_transaksi: "2",
-            tanggal: new Date(2026, 8, 29, 13, 40),
-            items: [
-                { id_product: "4", name: "Ayam Geprek", harga: 13000, jumlah: 3 },
-                { id_product: "6", name: "Nasi Putih", harga: 2000, jumlah: 3 },
-                { id_product: "10", name: "kopi", harga: 12670, jumlah: 1 }
-            ],
-            total: 57670
-        },
-        {
-            id_transaksi: "3",
-            tanggal: new Date(2026, 8, 30, 19, 5),
-            items: [
-                { id_product: "7", name: "Rendang", harga: 50000, jumlah: 2 },
-                { id_product: "6", name: "Nasi Putih", harga: 2000, jumlah: 2 },
-                { id_product: "9", name: "teh", harga: 10000, jumlah: 2 }
-            ],
-            total: 124000
-        },
-        {
-            id_transaksi: "4",
-            tanggal: new Date(2026, 9, 2, 8, 30),
-            items: [
-                { id_product: "2", name: "Banoffee Oreo", harga: 32000, jumlah: 1 },
-                { id_product: "3", name: "Banoffee Extra Coffee", harga: 31000, jumlah: 1 },
-                { id_product: "8", name: "Strawfee", harga: 30000, jumlah: 1 }
-            ],
-            total: 93000
-        },
-        {
-            id_transaksi: "5",
-            tanggal: new Date(2026, 9, 3, 12, 20),
-            items: [
-                { id_product: "5", name: "Cumi Hytam Pak Kris", harga: 15000, jumlah: 2 },
-                { id_product: "6", name: "Nasi Putih", harga: 2000, jumlah: 2 },
-                { id_product: "10", name: "kopi", harga: 12670, jumlah: 2 }
-            ],
-            total: 59340
-        },
-        {
-            id_transaksi: "6",
-            tanggal: new Date(2026, 9, 3, 15, 10),
-            items: [
-                { id_product: "1", name: "Banoffee Original", harga: 30000, jumlah: 3 },
-                { id_product: "10", name: "kopi", harga: 12670, jumlah: 2 }
-            ],
-            total: 115340
-        },
-        {
-            id_transaksi: "7",
-            tanggal: new Date(2026, 9, 5, 18, 45),
-            items: [
-                { id_product: "4", name: "Ayam Geprek", harga: 13000, jumlah: 2 },
-                { id_product: "6", name: "Nasi Putih", harga: 2000, jumlah: 2 },
-                { id_product: "9", name: "teh", harga: 10000, jumlah: 2 }
-            ],
-            total: 50000
-        },
-        {
-            id_transaksi: "8",
-            tanggal: new Date(2026, 9, 4, 9, 0),
-            items: [
-                { id_product: "7", name: "Rendang", harga: 50000, jumlah: 1 },
-                { id_product: "6", name: "Nasi Putih", harga: 2000, jumlah: 1 },
-                { id_product: "10", name: "kopi", harga: 12670, jumlah: 1 }
-            ],
-            total: 64670
-        },
-        {
-            id_transaksi: "9",
-            tanggal: new Date(2026, 9, 4, 11, 30),
-            items: [
-                { id_product: "2", name: "Banoffee Oreo", harga: 32000, jumlah: 2 },
-                { id_product: "8", name: "Strawfee", harga: 30000, jumlah: 1 },
-                { id_product: "9", name: "teh", harga: 10000, jumlah: 1 }
-            ],
-            total: 104000
-        },
-        {
-            id_transaksi: "10",
-            tanggal: new Date(2026, 9, 4, 13, 15),
-            items: [
-                { id_product: "5", name: "Cumi Hytam Pak Kris", harga: 15000, jumlah: 3 },
-                { id_product: "4", name: "Ayam Geprek", harga: 13000, jumlah: 1 },
-                { id_product: "6", name: "Nasi Putih", harga: 2000, jumlah: 4 },
-                { id_product: "9", name: "teh", harga: 10000, jumlah: 3 }
-            ],
-            total: 96000
-        },
-    ];
-
-    addTransaksi(p_id: string, p_tanggal: Date, p_items: any[], p_total: number) {
-        this.transaksi.push({
-            id_transaksi: p_id,
-            tanggal: p_tanggal,
-            items: p_items,
-            total: p_total
-        })
+    getTransactionByID(id: number): Observable<any> {
+        return this.http.get("https://ubaya.fun/hybrid/160423030/simobile/getTransactionID.php?id=" + id);
     }
 
-    getTransaksiById(p_id: string) {
-        for (let i = 0; i < this.transaksi.length; i++) {
-            if (this.transaksi[i].id_transaksi == p_id) {
-                return this.transaksi[i];
-            }
+    addTransaksi(t_tanggal: Date, t_total: number, t_items: any[]): Observable<any> {
+        // Formatting timestamp database
+        const timestamp =
+            t_tanggal.getFullYear() + '-' +
+            String(t_tanggal.getMonth() + 1).padStart(2, '0') + '-' +
+            String(t_tanggal.getDate()).padStart(2, '0') + ' ' +
+            String(t_tanggal.getHours()).padStart(2, '0') + ':' +
+            String(t_tanggal.getMinutes()).padStart(2, '0') + ':' +
+            String(t_tanggal.getSeconds()).padStart(2, '0');
+
+        const itemsJson = JSON.stringify(t_items);
+
+        // API call
+        const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+        const body = new URLSearchParams();
+        body.set('timestamp', timestamp);
+        body.set('total', t_total.toString());
+        body.set('items', itemsJson);
+
+        const urlEncodedData = body.toString();
+        return this.http.post("https://ubaya.fun/hybrid/160423030/simobile/createTransaction.php", urlEncodedData, { headers });
+    }
+
+    async bayar() {
+        console.log('bayar');
+        let items: any[] = [];
+        var totalBelanja = 0;
+
+        const cart = await this.cartService.myCart.toArray();
+        cart.forEach((item) => {
+            // Hitung total belanja
+            totalBelanja += item.price * item.amount;
+
+            // Simpan detail transaksi ke array
+            items.push({
+                id_product: item.id_product,
+                harga: item.price,
+                jumlah: item.amount
+            });
+        });
+
+        const response = await firstValueFrom(
+            this.addTransaksi(new Date(), totalBelanja, items)
+        );
+
+        if (response.result == 'success') {
+            await this.cartService.empty();
+            return parseInt(response.last_id);
         }
         return null;
     }
 
-    getRiwayat() {
-        return this.transaksi.slice().sort((a, b) => new Date(b.tanggal).getTime() - new Date(a.tanggal).getTime());
-    }
-
-    bayar() {
-        let cart = this.cartService.cart;
-        let items = [];
-        for (let i = 0; i < cart.length; i++) {
-            items.push({
-                id_product: cart[i].id_product,
-                name: cart[i].name,
-                harga: cart[i].harga,
-                jumlah: cart[i].jumlah
-            });
-        }
-        let id_baru = "" + (this.transaksi.length + 1);
-        this.addTransaksi(
-            id_baru,
-            new Date(),
-            items,
-            this.cartService.hitungTotalCart()
-        );
-        this.cartService.empty();
-        return id_baru;
-    }
     totalTransaksiToday() {
-        let currentDate = new Date();
-        let totalTransaksi = 0;
-        for (let i = 0; i < this.transaksi.length; i++) {
-            let tDate = new Date(this.transaksi[i].tanggal);
-            if (currentDate.getDate() == tDate.getDate()
-                && currentDate.getMonth() == tDate.getMonth()
-                && currentDate.getFullYear() == tDate.getFullYear()
-            ) {
-                totalTransaksi++;
-            }
-        }
-        return totalTransaksi;
+        // Formatting timestamp database
+        const currentDate = new Date();
+        const timestamp =
+            currentDate.getFullYear() + '-' +
+            String(currentDate.getMonth() + 1).padStart(2, '0') + '-' +
+            String(currentDate.getDate()).padStart(2, '0');
+
+        // API call
+        const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+        const body = new URLSearchParams();
+        body.set('timestamp', timestamp);
+
+        const urlEncodedData = body.toString();
+        const result = this.http.post<any>("https://ubaya.fun/hybrid/160423030/simobile/getTransactionCountDate.php", urlEncodedData, { headers });
+        return result.pipe(map(res => Number(res?.total ?? 0)));
     }
 
     produkTerlaris() { // kalo pakai DB tinggal group by, ini mbuat list produk baru lagi, cek item dalam tiap transaksi, terus update list produk(push / update qty)
-        let penjualan: { id_product: string, name: string, jumlah: number }[] = [];
-        for (let i = 0; i < this.transaksi.length; i++) {
-            for (let j = 0; j < this.transaksi[i].items.length; j++) {
-                let item = this.transaksi[i].items[j];
-                let ketemu = false;
+        // API call
+        const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+        const body = new URLSearchParams();
+        const urlEncodedData = body.toString();
+        const result = this.http.post<any>("https://ubaya.fun/hybrid/160423030/simobile/getMostBoughtProduct.php", urlEncodedData, { headers });
 
-                for (let k = 0; k < penjualan.length; k++) {
-                    if (penjualan[k].id_product == item.id_product) {
-                        penjualan[k].jumlah += item.jumlah;
-                        ketemu = true;
-                    }
-                }
-
-                if (!ketemu) {
-                    penjualan.push({
-                        id_product: item.id_product,
-                        name: item.name,
-                        jumlah: item.jumlah
-                    });
-                }
-            }
-        }
-
-        let terlaris = penjualan[0]; // langsung set di produk 0 biar langsung cek [1]
-        for (let i = 1; i < penjualan.length; i++) {
-            if (penjualan[i].jumlah > terlaris.jumlah) {
-                terlaris = penjualan[i];
-            }
-        }
-
-        return terlaris; //dalam bentuk {id,nama,jumlah}
+        return result.pipe(map(res => (res && res.name) ? res : null))
+        // return terlaris; //dalam bentuk {id,nama,jumlah}
     }
 }

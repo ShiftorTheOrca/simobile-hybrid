@@ -1,163 +1,194 @@
 import { Injectable } from '@angular/core';
 import { Products } from './products';
+import { Observable, firstValueFrom } from 'rxjs';
+import { Dexie } from 'dexie';
+
+export interface CartItem {
+    id_product: number;
+    name: string;
+    price: number;
+    amount: number;
+}
 
 @Injectable({
     providedIn: 'root'
 })
-export class Keranjang {
-    constructor(public productService: Products) { }
-    cart = [
-        {
-            id_product: "1",
-            name: "Banoffee Original",
-            harga: 30000,
-            jumlah: 10
-        },
-        {
-            id_product: "2",
-            name: "Banoffee Oreo",
-            harga: 32000,
-            jumlah: 12
-        },
-        {
-            id_product: "5",
-            name: "Cumi Hytam Pak Kris",
-            harga: 15000,
-            jumlah: 6
-        },
-        {
-            id_product: "4",
-            name: "Ayam Geprek",
-            harga: 13000,
-            jumlah: 7
-        },
-        {
-            id_product: "6",
-            name: "Nasi Putih",
-            harga: 2000,
-            jumlah: 5
-        },
-        {
-            id_product: "7",
-            name: "Rendang",
-            harga: 50000,
-            jumlah: 2
-        },
-        {
-            id_product: "3",
-            name: "Banoffee Extra Coffee",
-            harga: 31000,
-            jumlah: 4
-        },
-        {
-            id_product: "10",
-            name: "kopi",
-            harga: 12670,
-            jumlah: 10
-        },
-        {
-            id_product: "9",
-            name: "teh",
-            harga: 10000,
-            jumlah: 9
-        },
-        {
-            id_product: "8",
-            name: "Strawfee",
-            harga: 30000,
-            jumlah: 3
-        }
-    ];
+export class Keranjang extends Dexie {
+    myCart: Dexie.Table<CartItem, number>;
 
-    get products() {
-        return this.productService.products;
+    constructor(public productService: Products) {
+        super('CartDatabase');
+        this.version(1).stores({
+            myCart: 'id_product, name',
+        });
+        this.myCart = this.table('myCart');
     }
 
-    getJumlahDiCart(p_id: string): number {
-        for (let i = 0; i < this.cart.length; i++) {
-            if (this.cart[i].id_product == p_id) {
-                return this.cart[i].jumlah;
+    // ganti jadi IndexedDB, integrasikno sendiri sama transaksi & produk
+
+
+
+    // get products() {
+    //     // return this.productService.products;
+    //     return this.productService.getProductList(); // versi kalo pake API, ga jalan
+    // }
+
+    // // Template Produk yg dipilih (object penampung)
+    // selectedProduct = this.productObject;
+
+    // // Isi objek penampung (berdsrkan data dri DB)
+    // loadSelectedProduct(dataSubscribed: Product) {
+    //     this.selectedProduct.id_product = dataSubscribed.id_product;
+    //     this.selectedProduct.name = dataSubscribed.name;
+    //     this.selectedProduct.id_category = dataSubscribed.id_category;
+    //     this.selectedProduct.description = dataSubscribed.description;
+    //     this.selectedProduct.purchase_price = dataSubscribed.purchase_price;
+    //     this.selectedProduct.sale_price = dataSubscribed.sale_price;
+    //     this.selectedProduct.stock = dataSubscribed.stock;
+    //     this.selectedProduct.url = dataSubscribed.url;
+    // }
+
+
+    /*async addItem(id_product: number, name: string, price: number, qty: number): Promise<void> {
+        // Cek stock barang dulu
+        this.productService.getProductByID(id_product).subscribe(async (data) => {
+            // Load data ke objek penampung (this.selectedProduct) & ambil data dari cart
+            const maxStock = data.stock;
+            const selectedCartItem = await this.myCart
+                .where('id_product')
+                .equals(id_product)
+                .first();
+
+            console.log('selectedCartItem: ' + selectedCartItem)
+
+            // Kalau barang sudah ada, update stock cart. Kalau blm, insert ke cart. 
+            if (selectedCartItem) {
+                // Kalau melebihi jumlah, limit ke maksimal (ini if-else)
+                // (kalau (jmlh di cart + jmlh tambah baru) <= maxStock, aman. Kalau kelebihan, limit ke stok yg tersedia)
+                const qty_save = (selectedCartItem.amount + qty) <= maxStock
+                    ? qty
+                    : maxStock - selectedCartItem.amount;
+                console.log('Sudah ada di cart sebanyak ' + selectedCartItem.amount);
+                console.log('Ditambah ' + qty);
+                console.log('Sedangkan maksimal stok = ' + maxStock);
+                console.log('Jadi yg disimpan sebanyak: ' + qty_save);
+                await this.increaseNum(selectedCartItem.id_product, qty_save);
+
+            } else {
+                // Kalau melebihi jumlah, limit ke maksimal (ini juga if-else)
+                const qty_save = qty <= maxStock ? qty : maxStock
+                console.log('Blm ada di cart');
+                console.log('Tambah ke cart sebanyak ' + qty);
+                console.log('Sedangkan maksimal stok = ' + maxStock);
+                console.log('Jadi yg disimpan sebanyak: ' + qty_save);
+                await this.myCart.add({
+                    id_product: id_product,
+                    name: name,
+                    price: price,
+                    amount: qty_save
+                });
+            }
+        });
+    }*/
+
+    async addItem(id_product: number, name: string, price: number, qty: number): Promise<void> {
+        const product = await firstValueFrom(this.productService.getProductByID(id_product));
+        const maxStock = parseInt(product.stock);
+        const adaDiCart = await this.myCart.get(id_product);
+        const jmlhYgSdhDiCart = adaDiCart ? adaDiCart.amount : 0;
+
+        const melebihiStock = qty > maxStock - jmlhYgSdhDiCart;
+
+        if (melebihiStock) {
+            qty = maxStock - jmlhYgSdhDiCart;
+        }
+        if (qty <= 0) return;
+
+        if (adaDiCart) {
+            await this.increaseNum(id_product, qty);
+        } else {
+            await this.myCart.add({id_product: id_product, name: name, price: price, amount: qty});
+        }
+    }
+
+    async removeItem(id_product: number): Promise<void> {
+        await this.myCart.delete(id_product);
+    }
+
+    async getAllItems() {
+        return this.myCart.toArray();
+    }
+
+    async increaseNum(id_product: number, amount: number): Promise<void> {
+        // Get the item from the database
+        const item = await this.myCart.get(id_product);
+
+        // If the item exists, increase the 'amount' property
+        if (item) {
+            var qty = item.amount += amount;
+            // Update the item in the database
+            await this.myCart.update(id_product, { amount: qty });
+        }
+    }
+
+    async decreaseNum(id_product: number, amount: number): Promise<void> {
+        // Get the item from the database
+        const item = await this.myCart.get(id_product);
+
+        // If the item exists, decrease the 'num' property by 1
+        if (item) {
+            var qty = item.amount -= amount;
+            // If the item's 'num' property is 1, remove the item
+            if (item.amount <= 0) {
+                this.removeItem(id_product);
+            } else {
+                // Update the item in the database
+                await this.myCart.update(id_product, { amount: qty });
             }
         }
-        return 0;
     }
 
-    AddCart(p_id: string, p_name: string, p_price: number, qty: number) {
-        const prod = this.productService.products.find(p => p.id_product == p_id);
-        const maxStok = prod ? prod.stock : 999;
-        for (let i = 0; i < this.cart.length; i++) {
-            if (this.cart[i].id_product == p_id) {
-                if (this.cart[i].jumlah + qty <= maxStok) {
-                    this.cart[i].jumlah += qty;
-                } else {
-                    this.cart[i].jumlah = maxStok;
-                }
-                return;
-            }
-        }
-        const initialQty = qty <= maxStok ? qty : maxStok;
-        if (initialQty > 0) {
-            this.cart.push({ id_product: p_id, name: p_name, harga: p_price, jumlah: initialQty });
-        }
+    async getJumlahDiCart(id_product: number): Promise<number> {
+        const selectedCartItem = await this.myCart
+            .where('id_product')
+            .equals(id_product)
+            .first();
+
+        // if (ketemu), return item amount; else 0
+        if (selectedCartItem){
+            console.log('Ada' + selectedCartItem?.name + ": " + selectedCartItem?.amount);
+            return selectedCartItem.amount
+        } else return 0;
     }
 
-    tambahJumlah(p_id: string) {
-        const prod = this.productService.products.find(p => p.id_product == p_id);
-        const maxStok = prod ? prod.stock : 999;
-        for (let i = 0; i < this.cart.length; i++) {
-            if (this.cart[i].id_product == p_id) {
-                if (this.cart[i].jumlah < maxStok) {
-                    this.cart[i].jumlah++;
-                }
-            }
-        }
+    async empty() { //kalo transaksi jalan ini buat ngosongin cart sekalian ngurangi stok
+        var cart = this.myCart.toArray();
+        (await cart).forEach((item) => {
+            this.productService.kurangiStok(item.id_product, item.amount)
+        });
+        await this.myCart.clear();
     }
 
-    kurangiJumlah(p_id: string) {
-        for (let i = 0; i < this.cart.length; i++) {
-            if (this.cart[i].id_product == p_id) {
-                this.cart[i].jumlah--;
-                if (this.cart[i].jumlah <= 0) {
-                    this.hapusItem(p_id);
-                }
-                return;
-            }
-        }
-    }
-
-    hapusItem(p_id: string) {
-        for (let i = 0; i < this.cart.length; i++) {
-            if (this.cart[i].id_product == p_id) {
-                this.cart.splice(i, 1);
-                return;
-            }
-        }
-    }
-
-    empty() { //kalo transaksi jalan ini buat ngosongin cart sekalian ngurangi stok
-        for (let i = 0; i < this.cart.length; i++) {
-            this.productService.kurangiStok(this.cart[i].id_product, this.cart[i].jumlah)
-        }
-        this.cart.splice(0);
-    }
-
-    hitungSubtotal(item: { harga: number, jumlah: number }) {
+    async hitungSubtotal(item: { harga: number, jumlah: number }) {
         return item.harga * item.jumlah;
     }
 
-    hitungJumlahItem() {
+    async hitungJumlahItem() {
         let jumlah = 0;
-        for (let i = 0; i < this.cart.length; i++) {
-            jumlah += this.cart[i].jumlah;
-        }
+        var cart = this.myCart.toArray();
+        (await cart).forEach((item) => {
+            jumlah += item.amount;
+        });
+
         return jumlah;
     }
-    
-    hitungTotalCart() { //ngitung total dalem cart pake metode zaman purba
+
+    async hitungTotalCart() { //ngitung total dalem cart pake metode zaman purba
         let total = 0;
-        for (let i = 0; i < this.cart.length; i++) {
-            total += this.cart[i].harga * this.cart[i].jumlah
-        }
+        var cart = this.myCart.toArray();
+        (await cart).forEach((item) => {
+            total += item.amount * item.price;
+        });
         return total;
     }
 }
