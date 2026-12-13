@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { AnimationController } from '@ionic/angular';
 import { Transaksi } from '../transaksi';
 import { Keranjang } from '../keranjang';
@@ -11,14 +11,11 @@ import { Keranjang } from '../keranjang';
 })
 export class TransactionsPage implements OnInit {
   daftarTransaksi: any[] = [];
-  jumlahTransaksi: number = 0;
-  totalItemCart: number = 0;
 
   constructor(
     public transaksiService: Transaksi,
     public keranjangService: Keranjang,
-    private animationCtrl: AnimationController,
-    private cdr: ChangeDetectorRef
+    private animationCtrl: AnimationController
   ) { }
 
   ngOnInit() {
@@ -47,25 +44,10 @@ export class TransactionsPage implements OnInit {
   }
 
   muatTransaksi() {
-    this.transaksiService.getTransactionList().subscribe((data) => {
-      this.daftarTransaksi = data;
-      this.jumlahTransaksi = this.daftarTransaksi.length;
-      this.cdr.detectChanges();
-      this.animateList();
-    })
-    // return this.transaksi.slice().sort((a, b) => new Date(b.tanggal).getTime() - new Date(a.tanggal).getTime());
+    this.daftarTransaksi = this.transaksiService.getRiwayat();
   }
 
-  async updateTotalItemCart() {
-    const items = await this.keranjangService.getAllItems();
-
-    this.totalItemCart = 0;
-    items.forEach((data) => {
-      this.totalItemCart += data.amount;
-    });
+  get totalItemCart(): number {
+    return this.keranjangService.hitungJumlahItem();
   }
-
-  // async totalItemCart(): Promise<number> {
-  //   return this.keranjangService.hitungJumlahItem();
-  // }
 }

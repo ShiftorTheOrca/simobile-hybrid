@@ -21,7 +21,9 @@
     <!-- Kategori Produk -->
     <ion-item>
       <ion-select label="Kategori Produk" labelPlacement="stacked" [(ngModel)]="category">
-        <ion-select-option *ngFor="let c of categories" [value]="c.id">{{ c.name }}</ion-select-option>
+        <ion-select-option value="makanan">Makanan</ion-select-option>
+        <ion-select-option value="minuman">Minuman</ion-select-option>
+        <ion-select-option value="dessert">Dessert</ion-select-option>
       </ion-select>
     </ion-item>
 
@@ -76,8 +78,4 @@
   <ion-alert [isOpen]="isAlertOpen" header="Informasi"
     [message]="isEdit ? 'Data berhasil diubah!' : 'Data berhasil ditambahkan!'" [buttons]="alertButtons"
     (didDismiss)="onAlertDismiss()"></ion-alert>
-
-  <!-- Alert Notifikasi Berhasil -->
-  <ion-alert [isOpen]="isAlertErrorOpen" header="Error" [message]="isEdit ? 'Gagal ubah data' : 'Gagal tambah data'"
-    [buttons]="alertButtons"></ion-alert>
 </ion-content>
