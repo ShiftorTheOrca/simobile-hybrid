@@ -9,9 +9,12 @@ import { Component } from '@angular/core';
 export class SettingsPage {
   isDarkMode: boolean = false;
 
-  constructor() { }
+  constructor() {
+    this.isDarkMode = (localStorage.getItem('app_dark_mode') ?? 'false') == 'true';
+  }
 
   toggleDarkMode() {
     document.documentElement.classList.toggle('ion-palette-dark', this.isDarkMode);
+    localStorage.setItem('app_dark_mode', this.isDarkMode.toString());
   }
 }

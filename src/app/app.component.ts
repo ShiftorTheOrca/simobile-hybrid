@@ -7,5 +7,12 @@ import { Component } from '@angular/core';
   standalone: false,
 })
 export class AppComponent {
-  constructor() {}
+  constructor() {
+    const savedDarkMode = localStorage.getItem('app_dark_mode');
+    if (savedDarkMode == 'true') {
+      document.documentElement.classList.add('ion-palette-dark');
+    } else {
+      document.documentElement.classList.remove('ion-palette-dark');
+    }
+  }
 }
