@@ -8,8 +8,12 @@ import { defineCustomElements } from '@ionic/pwa-elements/loader';
   standalone: false,
 })
 export class AppComponent {
+  offline = !navigator.onLine;
+
   constructor() {
     defineCustomElements(window);
+    window.addEventListener('online', () => this.offline = false);
+    window.addEventListener('offline', () => this.offline = true);
 
     const savedDarkMode = localStorage.getItem('app_dark_mode');
     if (savedDarkMode == 'true') {
