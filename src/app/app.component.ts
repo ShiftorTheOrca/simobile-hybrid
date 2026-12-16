@@ -7,5 +7,9 @@ import { Component } from '@angular/core';
   standalone: false,
 })
 export class AppComponent {
-  constructor() {}
+  offline = !navigator.onLine;
+  constructor() {
+    window.addEventListener('online', () => this.offline = false);
+    window.addEventListener('offline', () => this.offline = true);
+  }
 }

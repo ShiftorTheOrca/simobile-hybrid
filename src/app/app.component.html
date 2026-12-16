@@ -1,58 +1,65 @@
 <ion-app>
-<ion-menu auto-hide="true" contentId="main-content">
-  <ion-header>
-    <ion-toolbar>
-      <ion-title>Menu List</ion-title>
-    </ion-toolbar>
-  </ion-header>
-  <ion-content class="ion-padding">
-    <ion-list>
-      <ion-menu-toggle>
-        <ion-item routerLink="/home">
-          <ion-icon name="home" slot="start"></ion-icon>
-          <ion-label>Home</ion-label>
-        </ion-item>
-      </ion-menu-toggle>
-      <ion-menu-toggle>
-        <ion-item routerLink="/products">
-          <ion-icon name="pricetags-outline" slot="start"></ion-icon>
-          <ion-label>Produk</ion-label>
-        </ion-item>
-      </ion-menu-toggle>
-      <ion-menu-toggle>
-        <ion-item routerLink="/transactions">
-          <ion-icon name="card-outline" slot="start"></ion-icon>
-          <ion-label>Transaksi</ion-label>
-        </ion-item>
-      </ion-menu-toggle>
-      <ion-menu-toggle>
-        <ion-item routerLink="/settings">
-          <ion-icon name="settings-outline" slot="start"></ion-icon>
-          <ion-label>Pengaturan</ion-label>
-        </ion-item>
-      </ion-menu-toggle>
-      <ion-menu-toggle>
-        <ion-item routerLink="/about">
-          <ion-icon name="information-circle-outline" slot="start"></ion-icon>
-          <ion-label>Tentang</ion-label>
-        </ion-item>
-      </ion-menu-toggle>
-            <ion-menu-toggle>
-        <ion-item routerLink="/profile">
-          <ion-icon name="person-outline" slot="start"></ion-icon>
-          <ion-label>Profil</ion-label>
-        </ion-item>
-      </ion-menu-toggle>
-      <ion-menu-toggle>
-        <ion-item> <!-- log out (blm)-->
-          <ion-icon name="exit-outline" slot="start"></ion-icon>
-          <ion-label>Log Out</ion-label>
-        </ion-item>
-      </ion-menu-toggle>
-    </ion-list>
-  </ion-content>
-</ion-menu>
-<ion-router-outlet id="main-content"></ion-router-outlet>
+  <ion-menu auto-hide="true" contentId="main-content">
+    <ion-header>
+      <ion-toolbar>
+        <ion-title>Menu List</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="ion-padding">
+      <ion-list>
+        <ion-menu-toggle>
+          <ion-item routerLink="/home">
+            <ion-icon name="home" slot="start"></ion-icon>
+            <ion-label>Home</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+        <ion-menu-toggle>
+          <ion-item routerLink="/products">
+            <ion-icon name="pricetags-outline" slot="start"></ion-icon>
+            <ion-label>Produk</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+        <ion-menu-toggle>
+          <ion-item routerLink="/transactions">
+            <ion-icon name="card-outline" slot="start"></ion-icon>
+            <ion-label>Transaksi</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+        <ion-menu-toggle>
+          <ion-item routerLink="/location">
+            <ion-icon name="location" slot="start"></ion-icon>
+            <ion-label>Location</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+
+        <ion-menu-toggle>
+          <ion-item routerLink="/settings">
+            <ion-icon name="settings-outline" slot="start"></ion-icon>
+            <ion-label>Pengaturan</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+        <ion-menu-toggle>
+          <ion-item routerLink="/about">
+            <ion-icon name="information-circle-outline" slot="start"></ion-icon>
+            <ion-label>Tentang</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+        <ion-menu-toggle>
+          <ion-item routerLink="/profile">
+            <ion-icon name="person-outline" slot="start"></ion-icon>
+            <ion-label>Profil</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+        <ion-menu-toggle>
+          <ion-item> <!-- log out (blm)-->
+            <ion-icon name="exit-outline" slot="start"></ion-icon>
+            <ion-label>Log Out</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+      </ion-list>
+    </ion-content>
+  </ion-menu>
+  <ion-router-outlet id="main-content"></ion-router-outlet>
 
   <!-- Bottom navbar (tabs) -->
   <ion-tabs>
@@ -78,4 +85,14 @@
       </ion-tab-button>
     </ion-tab-bar>
   </ion-tabs>
+
+  <div *ngIf="offline">
+    <div style="position:fixed; inset:0; z-index:99999; display:flex; flex-direction:column;
+                align-items:center; justify-content:center; text-align:center;
+                background:var(--ion-background-color, #fff)">
+      <ion-icon name="cloud-offline-outline" style="font-size:72px"></ion-icon>
+      <h2>Kamu sedang offline</h2>
+      <p>Periksa koneksi internet kamu.</p>
+    </div>
+  </div>
 </ion-app>
