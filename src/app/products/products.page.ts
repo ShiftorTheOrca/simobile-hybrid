@@ -27,6 +27,7 @@ export class ProductsPage implements OnInit {
 
   // Mode offline & sinkronisasi otomatis
   isOffline: boolean = false;
+  isSyncing: boolean = false;
   syncMessage: string = '';
   errorMessage: string = '';
   timerSubscription: Subscription | undefined;
@@ -52,7 +53,7 @@ export class ProductsPage implements OnInit {
   startSyncTimer() {
     if (!this.timerSubscription) {
       this.timerSubscription = interval(3000).subscribe(() => {
-        if (this.isOffline) {
+        if (this.isOffline && !this.isSyncing) {
           this.getAllProducts(true);
         }
       });
@@ -74,6 +75,7 @@ export class ProductsPage implements OnInit {
 
   // Mengisi array dengan semua data (API + cache IndexedDB)
   getAllProducts(dariSinkronOtomatis: boolean = false) {
+    this.isSyncing = true;
     if (!dariSinkronOtomatis) {
       this.isLoading = true;
       this.errorMessage = '';
@@ -102,6 +104,7 @@ export class ProductsPage implements OnInit {
 
         this.loadStockInventory();
         await this.loadCartAmounts();
+        this.isSyncing = false;
         this.cdr.detectChanges();
       },
       error: async (err) => {
@@ -109,6 +112,7 @@ export class ProductsPage implements OnInit {
         this.isLoading = false;
         this.syncMessage = '';
         await this.loadFromCache();
+        this.isSyncing = false;
       }
     });
   }
