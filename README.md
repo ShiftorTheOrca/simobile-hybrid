@@ -30,7 +30,26 @@ ionic serve
 
 Aplikasi dapat diakses melalui browser di `http://localhost:8100`.
 
-## Daftar Fitur
+
+## Akses Aplikasi Melalui Browser Sebagai PWA
+
+Aplikasi tersedia dalam bentuk Progressive Web Application (PWA) melalui alamat:
+`http://pwa160423085.ubaya.fun`.
+
+
+## Daftar Fitur (UAS)
+
+1. Integrasi Web Service: data produk, transaksi, dan detail transaksi memanfaatkan API ubaya.fun.
+2. Penanganan Nested JSON: transaksi data dengan API menggunakan format nested JSON.
+3. CRUD Produk via API: create, read, update, dan delete data menggunakan API web service.
+4. Local Storage: theme aplikasi dan isi keranjang disimpan dalam aplikasi.
+5. Camera Handling: opsi penyimpanan citra produk menggunakan camera atau URL.
+6. IndexedDB untuk Mode Offline: data produk disimpan dalam IndexedDB sebagai cache untuk mode offline.
+7. Konversi ke PWA: aplikasi dapat diakses dalam bentuk PWA melalui pwa160423085.ubaya.fun.
+8. Peta Cabang dengan Leaflet: 2 lokasi Toko Makmur Jaya di Surabaya.
+
+
+## Daftar Fitur (UTS)
 
 1. Dashboard: ringkasan total produk, total transaksi hari ini, dan produk terlaris all-time.
 2. Pencarian produk real-time: memfilter daftar produk saat mengetik tanpa tombol submit.
