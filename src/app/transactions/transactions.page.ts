@@ -23,10 +23,12 @@ export class TransactionsPage implements OnInit {
 
   ngOnInit() {
     this.muatTransaksi();
+    this.updateTotalItemCart();
   }
 
   ionViewWillEnter() {
     this.muatTransaksi();
+    this.updateTotalItemCart();
     this.animateList();
   }
 
@@ -63,6 +65,7 @@ export class TransactionsPage implements OnInit {
     items.forEach((data) => {
       this.totalItemCart += data.amount;
     });
+    this.cdr.markForCheck();
   }
 
   // async totalItemCart(): Promise<number> {
