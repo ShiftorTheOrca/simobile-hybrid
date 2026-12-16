@@ -1,7 +1,8 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AnimationController } from '@ionic/angular';
 import { Products, Product } from '../../products';
+import { Keranjang } from '../../keranjang';
 
 @Component({
   selector: 'app-details',
@@ -11,11 +12,21 @@ import { Products, Product } from '../../products';
 })
 export class DetailsPage implements OnInit {
 
-  id: number = 0
+  id: number = 0;
   display_product: any;
+  isLoading: boolean = false;
+
+  // Alert dialog
+  alertId: string = 'btn-alert-detail-' + new Date().getTime();
+  alertHeader: string = '';
+  alertMessage: string = '';
+  alertButtons: any[] = ['OK'];
+
   constructor(
     private route: ActivatedRoute,
+    private router: Router,
     private obj_product: Products,
+    private keranjangService: Keranjang,
     private animationCtrl: AnimationController,
     private cdr: ChangeDetectorRef
   ) { }
@@ -23,12 +34,22 @@ export class DetailsPage implements OnInit {
   ngOnInit() {
     this.route.params.subscribe(params => {
       this.id = params['id_product'];
-      console.log(this.id);
 
-      this.obj_product.getProductByID(this.id).subscribe((data) => {
-        console.log(data);
-        this.display_product = data.product;
-        this.cdr.markForCheck();
+      this.isLoading = true;
+      this.cdr.markForCheck();
+
+      this.obj_product.getProductByID(this.id).subscribe({
+        next: (data) => {
+          this.isLoading = false;
+          this.display_product = data.product;
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          console.error(err);
+          this.isLoading = false;
+          this.alertButtons = ['OK'];
+          this.tampilkanAlert('Error', 'Gagal mengambil detail produk dari server.');
+        }
       });
     });
   }
@@ -53,6 +74,48 @@ export class DetailsPage implements OnInit {
           { offset: 1, opacity: '1', transform: 'translateY(0px)' }   // titik akhir (100%): terlihat penuh di posisi normal
         ]);
       animation.play();
+    }
+  }
+
+  deleteProduct(id: number) {
+    this.isLoading = true;
+    this.cdr.markForCheck();
+
+    this.obj_product.deleteProduct(id).subscribe({
+      next: (response: any) => {
+        this.isLoading = false;
+        if (response.result === 'success') {
+          this.keranjangService.removeItem(id);
+          this.alertButtons = [
+            {
+              text: 'OK',
+              handler: () => {
+                this.router.navigate(['/products']);
+              }
+            }
+          ];
+          this.tampilkanAlert('Informasi', 'Produk berhasil dihapus!');
+        } else {
+          this.alertButtons = ['OK'];
+          this.tampilkanAlert('Error', response.message || 'Gagal menghapus produk.');
+        }
+      },
+      error: (err) => {
+        console.error(err);
+        this.isLoading = false;
+        this.alertButtons = ['OK'];
+        this.tampilkanAlert('Error', 'Gagal menghubungi server saat menghapus produk.');
+      }
+    });
+  }
+
+  tampilkanAlert(header: string, message: string) {
+    this.alertHeader = header;
+    this.alertMessage = message;
+    this.cdr.detectChanges();
+    const btnAlert = document.querySelector('#' + this.alertId) as HTMLElement;
+    if (btnAlert) {
+      btnAlert.click();
     }
   }
 }

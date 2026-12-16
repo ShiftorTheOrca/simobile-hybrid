@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { defineCustomElements } from '@ionic/pwa-elements/loader';
 
 @Component({
   selector: 'app-root',
@@ -8,6 +9,8 @@ import { Component } from '@angular/core';
 })
 export class AppComponent {
   constructor() {
+    defineCustomElements(window);
+
     const savedDarkMode = localStorage.getItem('app_dark_mode');
     if (savedDarkMode == 'true') {
       document.documentElement.classList.add('ion-palette-dark');

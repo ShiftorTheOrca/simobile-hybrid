@@ -74,6 +74,27 @@ export class Products {
             "https://ubaya.fun/hybrid/160423030/simobile/updateProduct.php", urlEncodedData, { headers });
     }
 
+    deleteProduct(p_id: number) {
+        const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+        const body = new URLSearchParams();
+        body.set('id_product', p_id.toString());
+
+        const urlEncodedData = body.toString();
+        return this.http.post(
+            "https://ubaya.fun/hybrid/160423030/simobile/deleteProduct.php", urlEncodedData, { headers });
+    }
+
+    uploadImage(p_name: string, p_base64: string) {
+        const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+        const body = new URLSearchParams();
+        body.set('name', p_name);
+        body.set('base64', p_base64);
+
+        const urlEncodedData = body.toString();
+        return this.http.post(
+            "https://ubaya.fun/hybrid/160423030/simobile/upload_image.php", urlEncodedData, { headers });
+    }
+
     kurangiStok(p_id: number, jumlah: number) {
         const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
         const body = new URLSearchParams();

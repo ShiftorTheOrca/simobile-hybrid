@@ -10,6 +10,7 @@
 <ion-content class="ion-padding">
   <ion-list lines="full">
     <!-- Nama Produk -->
+    <!-- keyup = run ketika user melepaskan tombol keyboard yang diklik. -->
     <ion-item>
       <ion-input label="Nama Produk *" labelPlacement="stacked" placeholder="Masukkan nama produk" [(ngModel)]="name"
         (keyup)="checkName()"></ion-input>
@@ -58,16 +59,40 @@
         [autoGrow]="true" rows="3" [(ngModel)]="description"></ion-textarea>
     </ion-item>
 
-    <!-- URL Foto Produk -->
+    <!-- Pilihan Sumber Foto: URL atau Camera -->
     <ion-item>
+      <ion-radio-group [(ngModel)]="imageType">
+        <ion-radio value="URL" justify="start" labelPlacement="end">URL</ion-radio>
+        <ion-radio value="Camera" justify="start" labelPlacement="end">Camera</ion-radio>
+      </ion-radio-group>
+    </ion-item>
+
+    <!-- Ambil Foto dengan Camera -->
+    <ion-item *ngIf="imageType == 'Camera'">
+      <ion-button (click)="captureImage()">Capture Image</ion-button>
+    </ion-item>
+    <ion-item *ngIf="imageType == 'Camera' && (base64 || cameraPreviewUrl)">
+      <ion-img class="preview-img" [src]="base64 ? base64 : cameraPreviewUrl"></ion-img>
+    </ion-item>
+
+    <!-- URL Foto Produk -->
+    <ion-item *ngIf="imageType == 'URL'">
       <ion-input type="url" label="URL Foto Produk" labelPlacement="stacked" placeholder="https://example.com/foto.jpg"
         [(ngModel)]="url"></ion-input>
     </ion-item>
+    <ion-item *ngIf="imageType == 'URL' && url">
+      <ion-img class="preview-img" [src]="url"></ion-img>
+    </ion-item>
   </ion-list>
+
+  <!-- Loading Indicator -->
+  <ion-item *ngIf="isLoading" lines="none">
+    <ion-text color="primary">Sedang memproses...</ion-text>
+  </ion-item>
 
   <!-- Tombol Simpan -->
   <div class="ion-padding-top">
-    <ion-button expand="block" (click)="saveProduct()">
+    <ion-button expand="block" (click)="saveProduct()" [disabled]="isLoading">
       {{ isEdit ? 'Simpan Perubahan' : 'Tambah Produk' }}
     </ion-button>
   </div>
@@ -77,7 +102,12 @@
     [message]="isEdit ? 'Data berhasil diubah!' : 'Data berhasil ditambahkan!'" [buttons]="alertButtons"
     (didDismiss)="onAlertDismiss()"></ion-alert>
 
-  <!-- Alert Notifikasi Berhasil -->
-  <ion-alert [isOpen]="isAlertErrorOpen" header="Error" [message]="isEdit ? 'Gagal ubah data' : 'Gagal tambah data'"
-    [buttons]="alertButtons"></ion-alert>
+  <!-- Alert Notifikasi Error -->
+  <ion-button [id]="alertErrorId" style="display: none;"></ion-button>
+  <ion-alert
+    [trigger]="alertErrorId"
+    header="Error"
+    [message]="errorMessage"
+    [buttons]="alertButtons"
+  ></ion-alert>
 </ion-content>

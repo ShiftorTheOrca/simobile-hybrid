@@ -1,7 +1,9 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { AnimationController } from '@ionic/angular';
+import { interval, Subscription } from 'rxjs';
 import { Products } from '../products';
 import { Keranjang } from '../keranjang';
+import { ProductCache } from '../product-cache';
 
 @Component({
   selector: 'app-products',
@@ -14,12 +16,26 @@ export class ProductsPage implements OnInit {
   constructor(
     private objProduct: Products,
     public keranjangService: Keranjang,
+    private productCache: ProductCache,
     private animationCtrl: AnimationController,
     private cdr: ChangeDetectorRef
   ) { }
 
   keywordSearch: string = "";
   productList: any[] = [];
+  isLoading: boolean = false;
+
+  // Mode offline & sinkronisasi otomatis
+  isOffline: boolean = false;
+  syncMessage: string = '';
+  errorMessage: string = '';
+  timerSubscription: Subscription | undefined;
+
+  // Alert dialog
+  alertId: string = 'btn-alert-products-' + new Date().getTime();
+  alertHeader: string = '';
+  alertMessage: string = '';
+  alertButtons = ['OK'];
 
 
   // caching buat amount yg AKAN dimasukno ke cart
@@ -28,9 +44,19 @@ export class ProductsPage implements OnInit {
   cartAmounts: { [id: number]: number } = {};      // barang yg SUDAH di cart
   totalItemCart: number = 0;
 
-  // Populate array dari service
   ngOnInit() {
-    this.refresh();
+    this.startSyncTimer();
+  }
+
+  // Timer cek sinkronisasi otomatis saat mode offline
+  startSyncTimer() {
+    if (!this.timerSubscription) {
+      this.timerSubscription = interval(3000).subscribe(() => {
+        if (this.isOffline) {
+          this.getAllProducts(true);
+        }
+      });
+    }
   }
 
   ionViewWillEnter() {
@@ -46,16 +72,66 @@ export class ProductsPage implements OnInit {
     this.loadCartAmounts();
   }
 
-  // Mengisi array dengan semua data
-  getAllProducts() {
-    this.objProduct.getProductList().subscribe(
-      (data) => {
+  // Mengisi array dengan semua data (API + cache IndexedDB)
+  getAllProducts(dariSinkronOtomatis: boolean = false) {
+    if (!dariSinkronOtomatis) {
+      this.isLoading = true;
+      this.errorMessage = '';
+      this.cdr.markForCheck();
+    }
+
+    this.objProduct.getProductList().subscribe({
+      next: async (data) => {
         this.productList = data;
-        this.cdr.detectChanges();
+        this.isLoading = false;
+        this.isOffline = false;
+        this.errorMessage = '';
+
+        // Simpan daftar produk terakhir ke IndexedDB
+        try {
+          await this.productCache.saveAllProducts(data);
+        } catch (error) {
+          console.error('Gagal menyimpan cache IndexedDB:', error);
+        }
+
+        if (dariSinkronOtomatis) {
+          this.syncMessage = 'Koneksi kembali tersedia. Data produk berhasil disinkronkan otomatis.';
+        } else {
+          this.syncMessage = '';
+        }
+
         this.loadStockInventory();
-        this.loadCartAmounts();
+        await this.loadCartAmounts();
+        this.cdr.detectChanges();
+      },
+      error: async (err) => {
+        console.error(err);
+        this.isLoading = false;
+        this.syncMessage = '';
+        await this.loadFromCache();
       }
-    );
+    });
+  }
+
+  // Ambil daftar produk terakhir dari IndexedDB saat tidak ada koneksi internet
+  async loadFromCache() {
+    this.isOffline = true;
+    try {
+      const cachedProducts = await this.productCache.getAllProducts();
+      if (cachedProducts.length > 0) {
+        this.productList = cachedProducts;
+        this.errorMessage = '';
+        this.loadStockInventory();
+        await this.loadCartAmounts();
+      } else {
+        this.productList = [];
+        this.errorMessage = 'Tidak ada koneksi internet dan belum ada data produk di cache lokal.';
+      }
+    } catch (error) {
+      console.error('Error fetching items:', error);
+      this.errorMessage = 'Gagal mengambil data produk dari server maupun cache lokal.';
+    }
+    this.cdr.detectChanges();
   }
 
   // Pencarian
@@ -63,13 +139,58 @@ export class ProductsPage implements OnInit {
     if (!this.keywordSearch || this.keywordSearch.trim() === '') {
       this.getAllProducts();
     } else {
-      this.objProduct.searchProduct(this.keywordSearch).subscribe(
-        (data) => {
+      this.isLoading = true;
+      this.errorMessage = '';
+      this.cdr.markForCheck();
+
+      this.objProduct.searchProduct(this.keywordSearch).subscribe({
+        next: (data) => {
+          this.isLoading = false;
           this.productList = data;
           this.loadStockInventory();
           this.cdr.detectChanges();
+        },
+        error: (err) => {
+          console.error(err);
+          this.isLoading = false;
+          this.errorMessage = 'Gagal mencari produk. Periksa koneksi internet Anda.';
+          this.cdr.detectChanges();
         }
-      );
+      });
+    }
+  }
+
+  // Hapus produk via API
+  deleteProduct(id: number) {
+    this.isLoading = true;
+    this.cdr.markForCheck();
+
+    this.objProduct.deleteProduct(id).subscribe({
+      next: (response: any) => {
+        this.isLoading = false;
+        if (response.result === 'success') {
+          this.keranjangService.removeItem(id);
+          this.tampilkanAlert('Informasi', 'Produk berhasil dihapus!');
+          this.refresh();
+        } else {
+          this.tampilkanAlert('Error', response.message || 'Gagal menghapus produk.');
+        }
+      },
+      error: (err) => {
+        console.error(err);
+        this.isLoading = false;
+        this.tampilkanAlert('Error', 'Gagal menghubungi server saat menghapus produk.');
+      }
+    });
+  }
+
+  tampilkanAlert(header: string, message: string) {
+    this.alertHeader = header;
+    this.alertMessage = message;
+    this.cdr.detectChanges();
+    const btnAlert = document.querySelector('#' + this.alertId) as HTMLElement;
+    if (btnAlert) {
+      btnAlert.click();
     }
   }
 

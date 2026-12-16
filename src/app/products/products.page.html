@@ -26,9 +26,36 @@
   <!-- Search bar -->
   <ion-list lines="full">
     <ion-item>
-      <ion-input labelPlacement="floating" label="Cari produk:" [(ngModel)]="keywordSearch" (keyup)="searchProduct()"></ion-input>
+      <ion-input labelPlacement="floating" label="Cari produk:" [(ngModel)]="keywordSearch"
+        (keyup)="searchProduct()"></ion-input>
     </ion-item>
   </ion-list>
+
+  <!-- Loading Indicator -->
+  <ion-item *ngIf="isLoading" lines="none">
+    <ion-text color="primary">Sedang memproses...</ion-text>
+  </ion-item>
+
+  <!-- Status Mode Offline -->
+  <ion-item color="warning" *ngIf="isOffline" lines="none">
+    <ion-label class="ion-text-wrap">
+      (Mode Offline)
+    </ion-label>
+  </ion-item>
+
+  <!-- Status Sinkronisasi Otomatis -->
+  <ion-item color="success" *ngIf="syncMessage" lines="none">
+    <ion-label class="ion-text-wrap">
+      {{ syncMessage }}
+    </ion-label>
+  </ion-item>
+
+  <!-- Pesan Error -->
+  <ion-item color="danger" *ngIf="errorMessage" lines="none">
+    <ion-label class="ion-text-wrap">
+      {{ errorMessage }}
+    </ion-label>
+  </ion-item>
 
   <!-- Result bar -->
   <ion-accordion-group expand="inset" *ngFor="let p of productList">
@@ -39,7 +66,7 @@
       <div class="ion-padding" slot="content">
         <ion-list>
           <ion-item>
-            <ion-img [src]="p.url ? p.url : 'https://katalog.nurasouvenir.com/assets/images/product-placeholder.png'"
+            <ion-img [src]="p.url ? p.url : 'https://ionicframework.com/docs/img/demos/card-media.png'"
               style="height: 360px;"></ion-img>
           </ion-item>
           <ion-item>
@@ -60,8 +87,7 @@
           <!-- Kontrol Jumlah (+ & -) -->
           <ion-item *ngIf="!isMaxCart(p)">
             <ion-label>Jumlah:</ion-label>
-            <ion-button size="small" fill="outline" (click)="kurangAmount(p)" 
-              [disabled]="getAmount(p.id_product) <= 1">
+            <ion-button size="small" fill="outline" (click)="kurangAmount(p)" [disabled]="getAmount(p.id_product) <= 1">
               <ion-icon name="remove-outline" slot="icon-only"></ion-icon>
             </ion-button>
             <ion-text class="ion-padding-horizontal">
@@ -75,6 +101,8 @@
 
           <ion-button color="dark" routerLink="details/{{p.id_product}}">See Details</ion-button>
           <ion-button color="secondary" fill="outline" routerLink="form/{{p.id_product}}">Edit</ion-button>
+          <ion-button color="danger" fill="outline" (click)="deleteProduct(p.id_product)"
+            [disabled]="isLoading">Delete</ion-button>
           <ion-button color="primary" [disabled]="isMaxCart(p)" (click)="addToCart(p)">
             {{ isMaxCart(p) ? (p.stock <= 0 ? 'Stok Habis' : 'Maksimal di Keranjang' ) : 'Add to Cart (' +
               getAmount(p.id_product) + ')' }} </ion-button>
@@ -89,4 +117,8 @@
       <ion-icon name="add"></ion-icon>
     </ion-fab-button>
   </ion-fab>
+
+  <!-- Alert Notifikasi -->
+  <ion-button [id]="alertId" style="display: none;"></ion-button>
+  <ion-alert [trigger]="alertId" [header]="alertHeader" [message]="alertMessage" [buttons]="alertButtons"></ion-alert>
 </ion-content>

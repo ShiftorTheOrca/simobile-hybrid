@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AnimationController } from '@ionic/angular';
+import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { Products } from '../../products';
 
 @Component({
@@ -22,15 +23,22 @@ export class FormPage implements OnInit {
   description: string = '';
   url: string = '';
 
+  // Camera Handling
+  base64: any = '';
+  imageType: string = 'URL';
+  cameraPreviewUrl: string = '';
+
   // Pesan error validasi
   errorName: string = '';
   errorPurchasePrice: string = '';
   errorSalePrice: string = '';
   errorStock: string = '';
 
-  // Pop-up dialog
+  // Loading & Pop-up dialog
+  isLoading: boolean = false;
   isAlertOpen: boolean = false;
-  isAlertErrorOpen: boolean = false;
+  errorMessage: string = '';
+  alertErrorId: string = 'btn-error-' + new Date().getTime();
   alertButtons = ['OK'];
 
   // Kategori produk
@@ -86,30 +94,78 @@ export class FormPage implements OnInit {
       // Jika ada id_product di URL (berubah dari default 0), berarti mode edit
       if (this.id_product) {
         this.isEdit = true;
+        this.isLoading = true;
+        this.cdr.markForCheck();
 
-        // Cari produk berdasarkan ID, lalu load data dalam form edit
-        this.objProduct.getProductByID(this.id_product).subscribe((data) => {
-          const product_data = data.product;
-          this.name = product_data.name;
-          this.category = product_data.id_category;
-          this.purchase_price = product_data.purchase_price;
-          this.sale_price = product_data.sale_price;
-          this.stock = product_data.stock;
-          this.description = product_data.description;
-          this.url = product_data.url;
-          console.log(data.product)
-          console.log(product_data.category, typeof product_data.category)
-          this.cdr.detectChanges();
+        // Cari produk berdasarkan ID, lalu load data ke dalam form edit
+        this.objProduct.getProductByID(this.id_product).subscribe({
+          next: (data) => {
+            this.isLoading = false;
+            const product_data = data.product;
+            this.name = product_data.name;
+            this.category = product_data.id_category;
+            this.purchase_price = product_data.purchase_price;
+            this.sale_price = product_data.sale_price;
+            this.stock = product_data.stock;
+            this.description = product_data.description;
+
+            // Jika foto berasal dari hasil upload kamera server, tampilkan di mode Camera
+            if (product_data.url && product_data.url.indexOf('/simobile/images/') !== -1) {
+              this.imageType = 'Camera';
+              this.cameraPreviewUrl = product_data.url;
+              this.url = '';
+            } else {
+              this.imageType = 'URL';
+              this.url = product_data.url;
+              this.cameraPreviewUrl = '';
+            }
+            this.cdr.detectChanges();
+          },
+          error: (err) => {
+            console.error(err);
+            this.isLoading = false;
+            this.tampilkanError('Gagal mengambil data produk dari server.');
+          }
         });
-
-        console.log("Category: " + this.category);
       }
     });
   }
 
+  // ambil foto dari kamera (async krn menunggu aksi user)
+  async captureImage() {
+    // cek status izin kamera sebelum membuka kamera
+    try {
+      // minta izin kamera dari perangkat/browser
+      const izin = await Camera.checkPermissions();
+
+      // jika izin kamera sblmnya sudah ditolak, tampilkan pesan error dan hentikan proses
+      if (izin.camera === 'denied') {
+        this.tampilkanError('Izin akses kamera ditolak. Silakan aktifkan izin kamera di perangkat/browser Anda.');
+        return; // stop agar kamera tidak dibuka
+      }
+    } catch { } // abaikan error (tetap lanjut buka kamera)
+
+    // buka kamera dan ambil foto
+    try {
+      const image = await Camera.getPhoto({
+        quality: 50,
+        resultType: CameraResultType.Base64,
+        source: CameraSource.Camera,
+      });
+
+      this.base64 = 'data:image/png;base64,' + image.base64String;
+      // langsung update preview foto
+      this.cdr.markForCheck();
+
+    } catch (error) {
+      console.error(error);
+      this.tampilkanError('Gagal mengakses kamera atau pengambilan foto dibatalkan. Pastikan izin kamera sudah diaktifkan.');
+    }
+  }
+
   // Fungsi validasi saat user mengetik
   checkName() {
-    if (!this.name || this.name.trim() == '') {
+    if (!this.name || this.name.trim() === '') {
       this.errorName = 'Nama produk wajib diisi.';
     } else {
       this.errorName = '';
@@ -137,7 +193,7 @@ export class FormPage implements OnInit {
   }
 
   checkStock() {
-    if (this.stock == null || this.stock == undefined) {
+    if (this.stock === null || this.stock === undefined) {
       this.errorStock = 'Stok produk wajib diisi.';
     } else if (this.stock < 0) {
       this.errorStock = 'Stok tidak boleh negatif.';
@@ -158,16 +214,51 @@ export class FormPage implements OnInit {
       return;
     }
 
+    const defaultPlaceholder = 'https://ionicframework.com/docs/img/demos/card-media.png';
+
+    // Jika sumber foto adalah Camera, upload foto dulu ke server
+    if (this.imageType === 'Camera') {
+      // Jika belum mengambil foto baru: pakai foto lama (saat edit) atau placeholder default
+      if (!this.base64) {
+        const fotoCamera = (this.cameraPreviewUrl !== '') ? this.cameraPreviewUrl : defaultPlaceholder;
+        this.simpanDataProduk(fotoCamera);
+        return;
+      }
+
+      const uploadedUrl = 'https://ubaya.fun/hybrid/160423030/simobile/images/' + this.name + '.png?t=' + new Date().getTime();
+      this.isLoading = true;
+      this.cdr.markForCheck();
+
+      this.objProduct.uploadImage(this.name, this.base64).subscribe({
+        next: (response: any) => {
+          if (response.result === 'success') {
+            this.simpanDataProduk(uploadedUrl);
+          } else {
+            this.isLoading = false;
+            this.tampilkanError(response.error || 'Gagal upload foto produk.');
+          }
+        },
+        error: (err) => {
+          console.error(err);
+          this.isLoading = false;
+          this.tampilkanError('Gagal menghubungi server saat upload foto.');
+        }
+      });
+      return;
+    }
+
     // Jika URL foto kosong, gunakan gambar placeholder default
-    const fotoUrl = (this.url && this.url.trim() !== '')
-      ? this.url.trim()
-      : 'https://katalog.nurasouvenir.com/assets/images/product-placeholder.png';
+    const fotoUrl = (this.url && this.url.trim() !== '') ? this.url.trim() : defaultPlaceholder;
 
-    console.log(this.category);
-    console.log(typeof this.category);
+    this.simpanDataProduk(fotoUrl);
+  }
 
-    // Simpan ke service
-    if (this.isEdit && this.id_product != 0) {
+  simpanDataProduk(fotoUrl: string) {
+    this.isLoading = true;
+    this.cdr.markForCheck();
+
+    // Simpan ke service (edit atau tambah)
+    if (this.isEdit && this.id_product !== 0) {
       this.objProduct.editProduct(
         this.name,
         this.category,
@@ -178,17 +269,8 @@ export class FormPage implements OnInit {
         fotoUrl,
         this.id_product
       ).subscribe({
-        next: (res: any) => {
-          console.log(res);
-          if (res.result === 'success') {
-            this.isAlertOpen = true;
-            this.cdr.detectChanges();
-          } else {
-            this.isAlertErrorOpen = true
-            this.cdr.detectChanges();
-          }
-        },
-        error: (err) => console.error(err),
+        next: (res: any) => this.handleSaveResponse(res),
+        error: (err) => this.handleSaveError(err),
       });
     } else {
       this.objProduct.addProduct(
@@ -200,18 +282,34 @@ export class FormPage implements OnInit {
         this.stock!,
         fotoUrl
       ).subscribe({
-        next: (res: any) => {
-          console.log(res);
-          if (res.result === 'success') {
-            this.isAlertOpen = true;
-            this.cdr.detectChanges();
-          } else {
-            this.isAlertErrorOpen = true
-            this.cdr.detectChanges();
-          }
-        },
-        error: (err) => console.error(err),
+        next: (res: any) => this.handleSaveResponse(res),
+        error: (err) => this.handleSaveError(err),
       });
+    }
+  }
+
+  handleSaveResponse(res: any) {
+    this.isLoading = false;
+    if (res.result === 'success') {
+      this.isAlertOpen = true;
+      this.cdr.detectChanges();
+    } else {
+      this.tampilkanError(res.message || (this.isEdit ? 'Gagal ubah data.' : 'Gagal tambah data.'));
+    }
+  }
+
+  handleSaveError(err: any) {
+    console.error(err);
+    this.isLoading = false;
+    this.tampilkanError('Gagal menghubungi server saat menyimpan data produk.');
+  }
+
+  tampilkanError(pesan: string) {
+    this.errorMessage = pesan;
+    this.cdr.detectChanges();
+    const btnError = document.querySelector('#' + this.alertErrorId) as HTMLElement;
+    if (btnError) {
+      btnError.click();
     }
   }
 
