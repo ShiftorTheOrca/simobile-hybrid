@@ -4,7 +4,8 @@ Aplikasi kasir mobile Toko Makmur Jaya berbasis Ionic Angular untuk pencatatan s
 
 ## Prasyarat
 
-- Node.js (v18 ke atas)
+- Node.js (v24 ke atas)
+- Angular (v22 ke atas)
 - Ionic CLI (`npm install -g @ionic/cli`)
 
 ## Instalasi
